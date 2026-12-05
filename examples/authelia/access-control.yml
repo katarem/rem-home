@@ -1,0 +1,14 @@
+# Authelia 4.39: access control for rem-home in forward-auth mode (REM_HOME_AUTH_MODE=header).
+# Merge it into the access_control section of your Authelia configuration. In OIDC mode the
+# client's authorization_policy (oidc-client.yml) applies instead.
+access_control:
+  default_policy: 'deny'
+  rules:
+    # rem-home filters the apps by group itself, so every authenticated user may reach it.
+    # Never use 'bypass' for this domain: requests would reach rem-home without Authelia's identity
+    # headers.
+    - domain: 'home.example.com'
+      policy: 'two_factor'
+      # Optionally restrict who can open the launcher at all:
+      # subject:
+      #   - 'group:homelab_users'

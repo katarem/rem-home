@@ -1,0 +1,35 @@
+# Forward-auth with Caddy 2.11 and Authelia 4.39 (rem-home in header mode).
+#
+# rem-home settings:
+#   REM_HOME_AUTH_MODE=header
+#   REM_HOME_LOGOUT_URL=https://auth.example.com/logout
+#   REM_HOME_TRUSTED_PROXIES=<IP of the Caddy container or host>/32
+#
+# Caddy adds X-Forwarded-For/Proto/Host to proxied requests; rem-home only trusts them (and the
+# identity headers) from REM_HOME_TRUSTED_PROXIES. Configure session.cookies[].authelia_url in
+# Authelia so the forward-auth endpoint knows where to redirect unauthenticated users.
+
+auth.example.com {
+	reverse_proxy authelia:9091
+}
+
+home.example.com {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		# Copied from Authelia's response; client-supplied headers with these names are dropped.
+		copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+	}
+	reverse_proxy rem-home:8080
+}
+
+# Sub-path variant (https://example.com/home/), with SERVER_SERVLET_CONTEXT_PATH=/home in rem-home:
+#
+# example.com {
+# 	handle /home* {
+# 		forward_auth authelia:9091 {
+# 			uri /api/authz/forward-auth
+# 			copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+# 		}
+# 		reverse_proxy rem-home:8080
+# 	}
+# }

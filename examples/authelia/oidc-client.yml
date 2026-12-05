@@ -1,0 +1,46 @@
+# Authelia 4.39: OpenID Connect client for rem-home (REM_HOME_AUTH_MODE=oidc).
+# Merge it into the identity_providers.oidc section of your Authelia configuration (which already
+# holds hmac_secret, jwks, ...) and replace the example values.
+#
+# rem-home settings:
+#   REM_HOME_AUTH_OIDC_ISSUER_URI=https://auth.example.com
+#   REM_HOME_AUTH_OIDC_CLIENT_ID=rem-home
+#   REM_HOME_AUTH_OIDC_CLIENT_SECRET=<the random password printed by the command below>
+#   REM_HOME_LOGOUT_URL=https://auth.example.com/logout
+#
+# Generate the client secret and its digest (Authelia stores only the digest):
+#   docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate pbkdf2 \
+#     --variant sha512 --random --random.length 72 --random.charset rfc3986
+identity_providers:
+  oidc:
+    # Optional: also put the groups (and profile) claims in the ID token. By default Authelia
+    # returns them from the userinfo endpoint, which rem-home already queries.
+    # claims_policies:
+    #   rem_home:
+    #     id_token: ['groups', 'email', 'email_verified', 'preferred_username', 'name']
+    clients:
+      - client_id: 'rem-home'
+        client_name: 'rem-home'
+        # Replace with the "Digest" printed by the command above.
+        client_secret: '$pbkdf2-sha512$310000$REPLACE_WITH_THE_GENERATED_DIGEST'
+        public: false
+        # Any authenticated user may sign in; rem-home shows each one only the apps of their groups.
+        authorization_policy: 'two_factor'
+        # claims_policy: 'rem_home'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          # REM_HOME_PUBLIC_URL (or the public URL, including any sub-path) + /login/oauth2/code/rem-home
+          - 'https://home.example.com/login/oauth2/code/rem-home'
+        scopes:
+          - 'openid'
+          - 'profile'
+          - 'email'
+          - 'groups'
+        response_types:
+          - 'code'
+        grant_types:
+          - 'authorization_code'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
