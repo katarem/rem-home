@@ -1,0 +1,36 @@
+{
+  "appName": "rem-home",
+  "actions": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "retry": "Retry",
+    "account": "Account",
+    "logout": "Log out"
+  },
+  "state": {
+    "loading": "Loading…",
+    "error": "Something went wrong. Please try again.",
+    "empty": "Nothing here yet."
+  },
+  "session": {
+    "menuLabel": "User menu",
+    "signedInAs": "Signed in as {{name}}",
+    "administration": "Administration",
+    "loggingOut": "Logging out…",
+    "logoutFailed": "You could not be logged out. Please try again."
+  },
+  "upload": {
+    "fileRequired": "Choose a file first.",
+    "uploading": "Uploading…",
+    "unsupportedType": "This file type is not supported."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist.",
+    "backHome": "Back to home"
+  }
+}

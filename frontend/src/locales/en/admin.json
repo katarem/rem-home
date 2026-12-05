@@ -1,0 +1,124 @@
+{
+  "title": "Administration",
+  "backToHome": "Back to home",
+  "nav": {
+    "label": "Administration sections",
+    "apps": "Applications",
+    "settings": "Settings"
+  },
+  "notAuthorized": {
+    "title": "Not authorized",
+    "description": "You do not have permission to access the administration area."
+  },
+  "appForm": {
+    "name": {
+      "label": "Name"
+    },
+    "url": {
+      "label": "URL",
+      "hint": "Full address, starting with http:// or https://."
+    },
+    "description": {
+      "label": "Description",
+      "hint": "Optional. Shown when hovering over the app on the home page."
+    },
+    "requiredGroups": {
+      "label": "Required groups",
+      "hint": "Separate groups with commas or spaces. Users need at least one of them; leave it empty to show the app to every signed-in user."
+    },
+    "sortOrder": {
+      "label": "Sort order",
+      "hint": "Lower numbers come first; apps with the same number are sorted by name."
+    },
+    "openInNewTab": {
+      "label": "Open in new tab",
+      "hint": "When unchecked, the app opens in the same tab as rem-home."
+    },
+    "icon": {
+      "legend": "Icon",
+      "mode": {
+        "label": "Icon source"
+      },
+      "modes": {
+        "AUTO": "Detect automatically from the app URL",
+        "DASHBOARD_ICON": "dashboard-icons, by name",
+        "URL": "Image from a URL",
+        "UPLOAD": "Keep the uploaded image"
+      },
+      "dashboardIcon": {
+        "label": "dashboard-icons name",
+        "hint": "Lowercase name of the icon, for example jellyfin."
+      },
+      "url": {
+        "label": "Image URL",
+        "hint": "rem-home downloads the image once and serves its own copy."
+      }
+    },
+    "submit": "Save application",
+    "saved": "Application saved.",
+    "errors": {
+      "invalid": "Check this value.",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use at most 100 characters.",
+      "urlInvalid": "Enter a full URL starting with http:// or https://.",
+      "urlTooLong": "Use at most 2048 characters.",
+      "descriptionTooLong": "Use at most 500 characters.",
+      "groupTooLong": "Each group name can have at most 200 characters.",
+      "tooManyGroups": "Use at most 50 groups.",
+      "sortOrderInvalid": "Enter a whole number.",
+      "dashboardIconInvalid": "Use only lowercase letters, numbers and hyphens (up to 100).",
+      "iconUrlInvalid": "Enter a full image URL starting with http:// or https://."
+    }
+  },
+  "iconSettings": {
+    "title": "Icon",
+    "description": "rem-home stores the icon and serves it itself, so the home page never contacts your apps.",
+    "source": {
+      "AUTO": "Detected automatically",
+      "DASHBOARD_ICON": "dashboard-icons: {{ref}}",
+      "URL": "Image URL: {{ref}}",
+      "UPLOAD": "Uploaded image"
+    },
+    "noImage": "No icon yet: the app initial is shown instead.",
+    "updatedAt": "Updated {{date}}",
+    "upload": {
+      "label": "Upload an image",
+      "hint": "PNG, JPEG, GIF, WebP, SVG or ICO, up to 1 MB. It replaces the current icon.",
+      "submit": "Upload icon",
+      "success": "Icon uploaded.",
+      "tooLarge": "The image is larger than 1 MB."
+    },
+    "refresh": {
+      "submit": "Refresh icon",
+      "hint": "Fetches the icon again from its source. It may take a few seconds.",
+      "unavailable": "Uploaded icons cannot be refreshed. Choose another icon source to fetch it again.",
+      "success": "Icon refresh requested. It will be updated in a few seconds."
+    }
+  },
+  "settings": {
+    "welcome": {
+      "title": "Welcome message",
+      "description": "Shown at the top of the home page.",
+      "label": "Message",
+      "hint": "Use {name} to insert the user's name. Leave it empty to use the default greeting.",
+      "counter": "{{length}} / {{max}} characters",
+      "tooLong": "Use at most 500 characters.",
+      "success": "Welcome message saved."
+    },
+    "wallpaper": {
+      "title": "Wallpaper",
+      "description": "Background image of the home page.",
+      "none": "No wallpaper: the default background is used.",
+      "previewAlt": "Current wallpaper",
+      "remove": "Remove wallpaper",
+      "removed": "Wallpaper removed.",
+      "upload": {
+        "label": "Upload an image",
+        "hint": "PNG, JPEG, GIF, WebP or SVG, up to 10 MB. It replaces the current wallpaper.",
+        "submit": "Upload wallpaper",
+        "success": "Wallpaper uploaded.",
+        "tooLarge": "The image is larger than 10 MB."
+      }
+    }
+  }
+}

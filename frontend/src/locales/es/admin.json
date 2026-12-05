@@ -1,0 +1,124 @@
+{
+  "title": "Administración",
+  "backToHome": "Volver al inicio",
+  "nav": {
+    "label": "Secciones de administración",
+    "apps": "Aplicaciones",
+    "settings": "Ajustes"
+  },
+  "notAuthorized": {
+    "title": "Sin autorización",
+    "description": "No tienes permiso para acceder a la administración."
+  },
+  "appForm": {
+    "name": {
+      "label": "Nombre"
+    },
+    "url": {
+      "label": "URL",
+      "hint": "Dirección completa, empezando por http:// o https://."
+    },
+    "description": {
+      "label": "Descripción",
+      "hint": "Opcional. Se muestra al pasar el ratón sobre la aplicación en el inicio."
+    },
+    "requiredGroups": {
+      "label": "Grupos requeridos",
+      "hint": "Separa los grupos con comas o espacios. Se necesita al menos uno de ellos; déjalo vacío para mostrar la aplicación a cualquier usuario con sesión iniciada."
+    },
+    "sortOrder": {
+      "label": "Orden",
+      "hint": "Los números más bajos van primero; con el mismo número se ordenan por nombre."
+    },
+    "openInNewTab": {
+      "label": "Abrir en una pestaña nueva",
+      "hint": "Si no se marca, la aplicación se abre en la misma pestaña que rem-home."
+    },
+    "icon": {
+      "legend": "Icono",
+      "mode": {
+        "label": "Origen del icono"
+      },
+      "modes": {
+        "AUTO": "Detectar automáticamente desde la URL de la aplicación",
+        "DASHBOARD_ICON": "dashboard-icons, por nombre",
+        "URL": "Imagen desde una URL",
+        "UPLOAD": "Conservar la imagen subida"
+      },
+      "dashboardIcon": {
+        "label": "Nombre en dashboard-icons",
+        "hint": "Nombre del icono en minúsculas, por ejemplo jellyfin."
+      },
+      "url": {
+        "label": "URL de la imagen",
+        "hint": "rem-home descarga la imagen una vez y sirve su propia copia."
+      }
+    },
+    "submit": "Guardar aplicación",
+    "saved": "Aplicación guardada.",
+    "errors": {
+      "invalid": "Revisa este valor.",
+      "nameRequired": "Escribe un nombre.",
+      "nameTooLong": "Usa como máximo 100 caracteres.",
+      "urlInvalid": "Escribe una URL completa que empiece por http:// o https://.",
+      "urlTooLong": "Usa como máximo 2048 caracteres.",
+      "descriptionTooLong": "Usa como máximo 500 caracteres.",
+      "groupTooLong": "Cada grupo puede tener como máximo 200 caracteres.",
+      "tooManyGroups": "Usa como máximo 50 grupos.",
+      "sortOrderInvalid": "Escribe un número entero.",
+      "dashboardIconInvalid": "Usa solo minúsculas, números y guiones (hasta 100).",
+      "iconUrlInvalid": "Escribe una URL de imagen completa que empiece por http:// o https://."
+    }
+  },
+  "iconSettings": {
+    "title": "Icono",
+    "description": "rem-home guarda el icono y lo sirve él mismo, así el inicio nunca contacta con tus aplicaciones.",
+    "source": {
+      "AUTO": "Detectado automáticamente",
+      "DASHBOARD_ICON": "dashboard-icons: {{ref}}",
+      "URL": "URL de la imagen: {{ref}}",
+      "UPLOAD": "Imagen subida"
+    },
+    "noImage": "Todavía no hay icono: se muestra la inicial de la aplicación.",
+    "updatedAt": "Actualizado el {{date}}",
+    "upload": {
+      "label": "Subir una imagen",
+      "hint": "PNG, JPEG, GIF, WebP, SVG o ICO, hasta 1 MB. Sustituye al icono actual.",
+      "submit": "Subir icono",
+      "success": "Icono subido.",
+      "tooLarge": "La imagen ocupa más de 1 MB."
+    },
+    "refresh": {
+      "submit": "Actualizar icono",
+      "hint": "Vuelve a obtener el icono desde su origen. Puede tardar unos segundos.",
+      "unavailable": "Los iconos subidos no se pueden actualizar. Elige otro origen para volver a obtenerlo.",
+      "success": "Actualización del icono solicitada. Estará lista en unos segundos."
+    }
+  },
+  "settings": {
+    "welcome": {
+      "title": "Mensaje de bienvenida",
+      "description": "Se muestra en la parte superior del inicio.",
+      "label": "Mensaje",
+      "hint": "Usa {name} para insertar el nombre del usuario. Déjalo vacío para usar el saludo por defecto.",
+      "counter": "{{length}} / {{max}} caracteres",
+      "tooLong": "Usa como máximo 500 caracteres.",
+      "success": "Mensaje de bienvenida guardado."
+    },
+    "wallpaper": {
+      "title": "Fondo de pantalla",
+      "description": "Imagen de fondo del inicio.",
+      "none": "Sin fondo de pantalla: se usa el fondo por defecto.",
+      "previewAlt": "Fondo de pantalla actual",
+      "remove": "Quitar fondo de pantalla",
+      "removed": "Fondo de pantalla quitado.",
+      "upload": {
+        "label": "Subir una imagen",
+        "hint": "PNG, JPEG, GIF, WebP o SVG, hasta 10 MB. Sustituye al fondo actual.",
+        "submit": "Subir fondo de pantalla",
+        "success": "Fondo de pantalla subido.",
+        "tooLarge": "La imagen ocupa más de 10 MB."
+      }
+    }
+  }
+}
