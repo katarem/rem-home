@@ -3,20 +3,15 @@ package io.github.katarem.remhome;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.katarem.remhome.support.DatabaseCleaner;
-import io.github.katarem.remhome.support.PostgresTestcontainersConfiguration;
+import io.github.katarem.remhome.support.HeaderModeIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import({PostgresTestcontainersConfiguration.class, DatabaseCleaner.class})
+@HeaderModeIntegrationTest
 class RemHomeApplicationIT {
 
     @Autowired
