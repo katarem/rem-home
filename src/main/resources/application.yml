@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: rem-home
+  # The datasource has no default: SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and
+  # SPRING_DATASOURCE_PASSWORD must be provided by the environment.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  # Forwarded headers are applied by rem-home itself, only for trusted proxies.
+  forward-headers-strategy: none
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+rem-home:
+  auth:
+    mode: ${REM_HOME_AUTH_MODE:}
+    oidc:
+      issuer-uri: ${REM_HOME_AUTH_OIDC_ISSUER_URI:}
+      client-id: ${REM_HOME_AUTH_OIDC_CLIENT_ID:}
+      client-secret: ${REM_HOME_AUTH_OIDC_CLIENT_SECRET:}
+      scopes: ${REM_HOME_AUTH_OIDC_SCOPES:openid,profile,email,groups}
+      groups-claim: ${REM_HOME_AUTH_OIDC_GROUPS_CLAIM:groups}
+      username-claim: ${REM_HOME_AUTH_OIDC_USERNAME_CLAIM:preferred_username}
+    header:
+      user: ${REM_HOME_AUTH_HEADER_USER:Remote-User}
+      groups: ${REM_HOME_AUTH_HEADER_GROUPS:Remote-Groups}
+      name: ${REM_HOME_AUTH_HEADER_NAME:Remote-Name}
+      email: ${REM_HOME_AUTH_HEADER_EMAIL:Remote-Email}
+      groups-separator: "${REM_HOME_AUTH_HEADER_GROUPS_SEPARATOR:,}"
+  admin-group: ${REM_HOME_ADMIN_GROUP:rem_home_admin}
+  account-url: ${REM_HOME_ACCOUNT_URL:}
+  logout-url: ${REM_HOME_LOGOUT_URL:}
+  public-url: ${REM_HOME_PUBLIC_URL:}
+  trusted-proxies: ${REM_HOME_TRUSTED_PROXIES:127.0.0.1/32,::1/128}
+  icons:
+    dashboard-icons-base-url: ${REM_HOME_ICONS_DASHBOARD_ICONS_BASE_URL:https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons}
+    timeout: ${REM_HOME_ICONS_TIMEOUT:5s}
+    max-bytes: 1MB
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  structured:
+    format:
+      console: ecs
