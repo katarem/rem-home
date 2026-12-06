@@ -1,41 +1,77 @@
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { delay, http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
 
 import { i18n } from '@/i18n';
-import type { ActionState } from '@/lib/actionState';
-import { idleAction } from '@/lib/actionState';
-import { renderWithRouter } from '@/test/renderWithRouter';
+import { alice, problem } from '@/test/api';
+import { renderWithProviders, setCsrfCookie, stubLocationAssign } from '@/test/render';
+import { server } from '@/test/server';
 
 import type { Me } from './sessionTypes';
 import { UserMenu } from './UserMenu';
 
-type MenuUser = Pick<Me, 'displayName' | 'admin' | 'accountUrl'>;
+const LOGOUT_URL = 'https://auth.example.com/logout?rd=https%3A%2F%2Fhome.example.com%2F';
 
-const alice: MenuUser = { displayName: 'Alice', admin: false, accountUrl: null };
-
-function renderMenu(user: MenuUser = alice, logoutState: ActionState = idleAction) {
-  const onLogout = vi.fn();
-  renderWithRouter(<UserMenu user={user} logoutState={logoutState} onLogout={onLogout} />);
-  return { onLogout };
+function renderMenu(user: Pick<Me, 'displayName' | 'admin' | 'accountUrl'> = alice) {
+  return renderWithProviders(<UserMenu user={user} />);
 }
 
 describe('UserMenu', () => {
-  it('shows who is signed in and logs out on demand', async () => {
-    const user = userEvent.setup();
-    const { onLogout } = renderMenu();
+  it('logs out with the CSRF token and goes to the redirect URL returned by the server', async () => {
+    const assign = stubLocationAssign();
+    setCsrfCookie('csrf-123');
+    let csrfHeader: string | null = null;
+    server.use(
+      http.post('*/logout', ({ request }) => {
+        csrfHeader = request.headers.get('X-XSRF-TOKEN');
+        return HttpResponse.json({ redirectUrl: LOGOUT_URL });
+      }),
+    );
+    const { user } = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    await expect.poll(() => assign.mock.calls).toEqual([[LOGOUT_URL]]);
+    expect(csrfHeader).toBe('csrf-123');
+    // The browser is leaving the app: the button stays in its pending state meanwhile.
+    expect(screen.getByRole('button', { name: 'Logging out…' })).toBeDisabled();
+  });
+
+  it('disables logout while the request is in progress', async () => {
+    stubLocationAssign();
+    server.use(
+      http.post('*/logout', async () => {
+        await delay('infinite');
+        return HttpResponse.json({ redirectUrl: LOGOUT_URL });
+      }),
+    );
+    const { user } = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('button', { name: 'Logging out…' })).toBeDisabled();
+  });
+
+  it('alerts and stays on the page when logout fails', async () => {
+    const assign = stubLocationAssign();
+    server.use(http.post('*/logout', () => problem(500)));
+    const { user } = renderMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You could not be logged out. Please try again.',
+    );
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('shows who is signed in and hides the account and administration links when they do not apply', () => {
+    renderMenu();
 
     expect(screen.getByRole('navigation', { name: 'User menu' })).toHaveTextContent(
       'Signed in as Alice',
     );
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
-
-    expect(onLogout).toHaveBeenCalledOnce();
-  });
-
-  it('hides the account and administration links when they do not apply', () => {
-    renderMenu();
-
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
@@ -53,20 +89,6 @@ describe('UserMenu', () => {
     renderMenu({ ...alice, admin: true });
 
     expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute('href', '/admin');
-  });
-
-  it('disables logout while it is in progress', () => {
-    renderMenu(alice, { status: 'pending' });
-
-    expect(screen.getByRole('button', { name: 'Logging out…' })).toBeDisabled();
-  });
-
-  it('alerts when logout fails', () => {
-    renderMenu(alice, { status: 'error', reason: 'unknown' });
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'You could not be logged out. Please try again.',
-    );
   });
 
   it('is translated to Spanish', async () => {

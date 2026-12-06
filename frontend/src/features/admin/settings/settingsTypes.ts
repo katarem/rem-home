@@ -1,6 +1,3 @@
-// Mirrors `SettingsResponse` of the REST contract (plan "API REST").
+import type { components } from '@/api/schema.gen';
 
-export type Settings = {
-  readonly welcomeMessage: string;
-  readonly wallpaperUrl: string | null;
-};
+export type Settings = components['schemas']['SettingsResponse'];

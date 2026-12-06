@@ -119,6 +119,37 @@
         "success": "Fondo de pantalla subido.",
         "tooLarge": "La imagen ocupa más de 10 MB."
       }
+    },
+    "title": "Ajustes",
+    "error": "No se han podido cargar los ajustes."
+  },
+  "apps": {
+    "title": "Aplicaciones",
+    "add": "Añadir aplicación",
+    "empty": "Todavía no hay aplicaciones. Añade la primera.",
+    "error": "No se han podido cargar las aplicaciones.",
+    "visibleToEveryone": "Visible para cualquier usuario con sesión iniciada",
+    "visibleToGroups": "Grupos: {{groups}}",
+    "opensInNewTab": "Se abre en una pestaña nueva",
+    "opensInSameTab": "Se abre en la misma pestaña",
+    "sortOrder": "Orden {{value}}",
+    "editLabel": "Editar {{name}}",
+    "deleteLabel": "Eliminar {{name}}",
+    "deleteDialog": {
+      "title": "¿Eliminar {{name}}?",
+      "description": "Desaparece del inicio de todos los usuarios. No se puede deshacer.",
+      "confirm": "Eliminar aplicación",
+      "deleting": "Eliminando…",
+      "success": "Aplicación eliminada."
     }
+  },
+  "appCreate": {
+    "title": "Nueva aplicación"
+  },
+  "appEdit": {
+    "title": "Editar {{name}}",
+    "error": "No se ha podido cargar la aplicación.",
+    "notFound": "Esta aplicación no existe. Puede que se haya eliminado.",
+    "backToList": "Volver a las aplicaciones"
   }
 }

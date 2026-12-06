@@ -14,7 +14,8 @@
   "state": {
     "loading": "Cargando…",
     "error": "Algo ha ido mal. Inténtalo de nuevo.",
-    "empty": "Todavía no hay nada aquí."
+    "empty": "Todavía no hay nada aquí.",
+    "pageError": "No se ha podido cargar esta página. Recárgala para volver a intentarlo."
   },
   "session": {
     "menuLabel": "Menú de usuario",

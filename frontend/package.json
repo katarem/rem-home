@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "pnpm gen:api && tsc -b && vite build",
     "preview": "vite preview",
-    "gen:api": "openapi-typescript ../openapi/rem-home.json -o src/api/schema.gen.ts",
+    "gen:api": "node scripts/generate-api-types.js",
     "lint": "pnpm gen:api && eslint . && prettier --check .",
     "typecheck": "pnpm gen:api && tsc -b --noEmit",
     "test": "pnpm gen:api && vitest run",

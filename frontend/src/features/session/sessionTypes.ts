@@ -1,11 +1,4 @@
-// Mirrors `MeResponse` of the REST contract (plan "API REST").
+import type { components } from '@/api/schema.gen';
 
-export type Me = {
-  readonly username: string;
-  readonly displayName: string;
-  readonly email: string | null;
-  readonly groups: readonly string[];
-  readonly admin: boolean;
-  /** Identity provider account page; `null` hides the account button. */
-  readonly accountUrl: string | null;
-};
+/** The signed-in user; `accountUrl` is the identity provider account page (`null` hides the button). */
+export type Me = components['schemas']['MeResponse'];

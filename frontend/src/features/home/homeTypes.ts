@@ -1,18 +1,8 @@
-// Mirrors `HomeResponse` / `HomeAppResponse` of the REST contract (plan "API REST").
+import type { components } from '@/api/schema.gen';
+
 // Image URLs are relative without a leading slash so they resolve against <base href>.
 
-export type HomeApp = {
-  readonly id: string;
-  readonly name: string;
-  readonly url: string;
-  readonly description: string;
-  readonly openInNewTab: boolean;
-  readonly iconUrl: string | null;
-};
+export type HomeApp = components['schemas']['HomeAppResponse'];
 
-export type Home = {
-  /** Empty when the administrator has not set one: the UI then shows the localized default greeting. */
-  readonly welcomeMessage: string;
-  readonly wallpaperUrl: string | null;
-  readonly apps: readonly HomeApp[];
-};
+/** `welcomeMessage` is empty when the administrator has not set one (localized default greeting). */
+export type Home = components['schemas']['HomeResponse'];

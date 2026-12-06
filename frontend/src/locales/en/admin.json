@@ -119,6 +119,37 @@
         "success": "Wallpaper uploaded.",
         "tooLarge": "The image is larger than 10 MB."
       }
+    },
+    "title": "Settings",
+    "error": "The settings could not be loaded."
+  },
+  "apps": {
+    "title": "Applications",
+    "add": "Add application",
+    "empty": "There are no applications yet. Add the first one.",
+    "error": "The applications could not be loaded.",
+    "visibleToEveryone": "Visible to every signed-in user",
+    "visibleToGroups": "Groups: {{groups}}",
+    "opensInNewTab": "Opens in a new tab",
+    "opensInSameTab": "Opens in the same tab",
+    "sortOrder": "Order {{value}}",
+    "editLabel": "Edit {{name}}",
+    "deleteLabel": "Delete {{name}}",
+    "deleteDialog": {
+      "title": "Delete {{name}}?",
+      "description": "It disappears from the home page of every user. This cannot be undone.",
+      "confirm": "Delete application",
+      "deleting": "Deleting…",
+      "success": "Application deleted."
     }
+  },
+  "appCreate": {
+    "title": "New application"
+  },
+  "appEdit": {
+    "title": "Edit {{name}}",
+    "error": "The application could not be loaded.",
+    "notFound": "This application does not exist. It may have been deleted.",
+    "backToList": "Back to applications"
   }
 }

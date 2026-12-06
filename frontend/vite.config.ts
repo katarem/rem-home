@@ -41,7 +41,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
+    setupFiles: ['./src/test/nodeWebApis.js', './src/test/setup.ts'],
     restoreMocks: true,
+    unstubGlobals: true,
   },
 });

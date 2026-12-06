@@ -3,21 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/Button';
-import type { ActionState } from '@/lib/actionState';
 
 import type { Me } from './sessionTypes';
+import { useLogout } from './useLogout';
 
 type UserMenuProps = {
   user: Pick<Me, 'displayName' | 'admin' | 'accountUrl'>;
-  logoutState: ActionState;
-  onLogout: () => void;
 };
 
 const ITEM_CLASSES = 'rounded-full bg-background/80 text-foreground backdrop-blur-sm';
 
 /** Top-right user area: who is signed in, administration (admins only), IdP account page and logout. */
-export function UserMenu({ user, logoutState, onLogout }: UserMenuProps) {
+export function UserMenu({ user }: UserMenuProps) {
   const { t } = useTranslation();
+  const { state: logoutState, logout } = useLogout();
   const isLoggingOut = logoutState.status === 'pending';
 
   return (
@@ -59,7 +58,7 @@ export function UserMenu({ user, logoutState, onLogout }: UserMenuProps) {
               variant="ghost"
               className={ITEM_CLASSES}
               disabled={isLoggingOut}
-              onClick={onLogout}
+              onClick={logout}
             >
               <LogOut aria-hidden="true" />
               {isLoggingOut ? t('session.loggingOut') : t('actions.logout')}

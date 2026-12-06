@@ -14,7 +14,8 @@
   "state": {
     "loading": "Loading…",
     "error": "Something went wrong. Please try again.",
-    "empty": "Nothing here yet."
+    "empty": "Nothing here yet.",
+    "pageError": "This page could not be loaded. Reload it to try again."
   },
   "session": {
     "menuLabel": "User menu",
