@@ -30,6 +30,11 @@ management:
 springdoc:
   swagger-ui:
     enabled: false
+  default-produces-media-type: application/json
+  model-converters:
+    # Properties annotated with @Nullable (JSpecify) become nullable in the API description.
+    java-nullable-property-customizer:
+      enabled: true
 
 rem-home:
   auth:

@@ -1,8 +1,744 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "rem-home API",
-    "version": "0.0.0"
+  "components": {
+    "schemas": {
+      "AdminAppResponse": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/AppIconResponse"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openInNewTab": {
+            "type": "boolean"
+          },
+          "requiredGroups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sortOrder": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [ "description", "icon", "id", "name", "openInNewTab", "requiredGroups", "sortOrder", "url" ],
+        "type": "object"
+      },
+      "AppIconResponse": {
+        "properties": {
+          "imageUrl": {
+            "type": [ "string", "null" ]
+          },
+          "mode": {
+            "enum": [ "AUTO", "DASHBOARD_ICON", "URL", "UPLOAD" ],
+            "type": "string"
+          },
+          "ref": {
+            "type": [ "string", "null" ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": [ "string", "null" ]
+          }
+        },
+        "required": [ "imageUrl", "mode", "ref", "updatedAt" ],
+        "type": "object"
+      },
+      "AppRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [ "string", "null" ]
+          },
+          "iconMode": {
+            "enum": [ "AUTO", "DASHBOARD_ICON", "URL", "UPLOAD" ],
+            "type": "string"
+          },
+          "iconRef": {
+            "type": [ "string", "null" ]
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "openInNewTab": {
+            "default": false,
+            "description": "Open the app in a new browser tab instead of the current one",
+            "type": [ "boolean", "null" ]
+          },
+          "requiredGroups": {
+            "description": "Groups allowed to see the app (any of them); empty means every authenticated user",
+            "items": {
+              "pattern": "^[^,\\s]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 0,
+            "type": [ "array", "null" ]
+          },
+          "sortOrder": {
+            "default": 0,
+            "format": "int32",
+            "type": [ "integer", "null" ]
+          },
+          "url": {
+            "example": "https://jellyfin.example.com",
+            "format": "uri",
+            "maxLength": 2048,
+            "minLength": 0,
+            "pattern": "^https?://\\S+$",
+            "type": "string"
+          }
+        },
+        "required": [ "iconMode", "name", "url" ],
+        "type": "object"
+      },
+      "FieldError": {
+        "properties": {
+          "field": {
+            "description": "JSON property, for example requiredGroups[1]",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [ "field", "message" ],
+        "type": "object"
+      },
+      "HomeAppResponse": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "iconUrl": {
+            "type": [ "string", "null" ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "openInNewTab": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [ "description", "iconUrl", "id", "name", "openInNewTab", "url" ],
+        "type": "object"
+      },
+      "HomeResponse": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/HomeAppResponse"
+            },
+            "type": "array"
+          },
+          "wallpaperUrl": {
+            "type": [ "string", "null" ]
+          },
+          "welcomeMessage": {
+            "type": "string"
+          }
+        },
+        "required": [ "apps", "wallpaperUrl", "welcomeMessage" ],
+        "type": "object"
+      },
+      "MeResponse": {
+        "properties": {
+          "accountUrl": {
+            "type": [ "string", "null" ]
+          },
+          "admin": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [ "string", "null" ]
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [ "accountUrl", "admin", "displayName", "email", "groups", "username" ],
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "description": "Invalid fields, only in validation errors (400)",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [ "status", "title", "type" ],
+        "type": "object"
+      },
+      "SettingsRequest": {
+        "properties": {
+          "welcomeMessage": {
+            "description": "Plain text; {name} is replaced by the user's name. Empty shows the default greeting.",
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [ "welcomeMessage" ],
+        "type": "object"
+      },
+      "SettingsResponse": {
+        "properties": {
+          "wallpaperUrl": {
+            "type": [ "string", "null" ]
+          },
+          "welcomeMessage": {
+            "type": "string"
+          }
+        },
+        "required": [ "wallpaperUrl", "welcomeMessage" ],
+        "type": "object"
+      }
+    }
   },
-  "paths": {}
+  "info": {
+    "description": "API of rem-home, the self-hosted homelab launcher, used by its web UI.",
+    "license": {
+      "identifier": "MIT",
+      "name": "MIT"
+    },
+    "title": "rem-home API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/admin/apps": {
+      "get": {
+        "operationId": "listApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminAppResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      },
+      "post": {
+        "operationId": "createApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      }
+    },
+    "/api/admin/apps/{id}": {
+      "delete": {
+        "operationId": "deleteApp",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      },
+      "get": {
+        "operationId": "getApp",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      },
+      "put": {
+        "operationId": "updateApp",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      }
+    },
+    "/api/admin/apps/{id}/icon": {
+      "put": {
+        "operationId": "uploadAppIcon",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [ "file" ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      }
+    },
+    "/api/admin/apps/{id}/icon/refresh": {
+      "post": {
+        "operationId": "refreshAppIcon",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-app-controller" ]
+      }
+    },
+    "/api/admin/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      },
+      "put": {
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      }
+    },
+    "/api/admin/settings/wallpaper": {
+      "delete": {
+        "operationId": "deleteWallpaper",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      },
+      "put": {
+        "operationId": "uploadWallpaper",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [ "file" ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      }
+    },
+    "/api/home": {
+      "get": {
+        "operationId": "getHome",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "home-controller" ]
+      }
+    },
+    "/api/images/{id}": {
+      "get": {
+        "operationId": "getImage",
+        "parameters": [ {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        } ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The image bytes with their detected content type"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "image-controller" ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "me-controller" ]
+      }
+    }
+  },
+  "servers": [ {
+    "url": "/"
+  } ]
 }

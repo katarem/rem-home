@@ -162,7 +162,7 @@ class HeaderAuthenticationIT {
 
     @Test
     void should_let_admin_group_members_through_admin_api_guard() {
-        // when: no admin endpoint exists yet, so passing the guard means reaching the 404 of the dispatcher
+        // when: passing the guard means any answer other than 401 or 403
         var response = mockMvc.get()
                 .uri("/api/admin/apps")
                 .header("Remote-User", "root")
