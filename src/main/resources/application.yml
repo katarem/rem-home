@@ -20,6 +20,11 @@ spring:
 server:
   # Forwarded headers are applied by rem-home itself, only for trusted proxies.
   forward-headers-strategy: none
+  tomcat:
+    # An upload above spring.servlet.multipart.max-request-size is rejected before its body is read. Tomcat has to
+    # read and discard the rest of the body to deliver the 413 answer; above this limit (default 2MB) it resets the
+    # connection instead, and the browser shows a network error.
+    max-swallow-size: 64MB
 
 management:
   endpoints:
