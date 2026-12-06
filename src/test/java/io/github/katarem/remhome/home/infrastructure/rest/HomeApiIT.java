@@ -1,5 +1,6 @@
 package io.github.katarem.remhome.home.infrastructure.rest;
 
+import static io.github.katarem.remhome.support.CsrfTokens.csrf;
 import static io.github.katarem.remhome.support.ResponseBodies.bodyOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -8,6 +9,7 @@ import io.github.katarem.remhome.support.AdminApps;
 import io.github.katarem.remhome.support.DatabaseCleaner;
 import io.github.katarem.remhome.support.HeaderIdentity;
 import io.github.katarem.remhome.support.HeaderModeIntegrationTest;
+import io.github.katarem.remhome.support.TestImages;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,6 +104,29 @@ class HomeApiIT {
 
         // then
         assertThat(body).doesNotContain("Ops", "ops.example.com", "requiredGroups", "jellyfin_user");
+    }
+
+    @Test
+    void should_never_include_icon_of_hidden_app_in_the_response() {
+        // given: Ops (group "ops") gets an uploaded icon
+        var opsId = AdminApps.create(mockMvc, AdminApps.appJson("Ops Panel", "https://panel.example.com", "ops"));
+        var upload = mockMvc.put()
+                .uri("/api/admin/apps/{id}/icon", opsId)
+                .multipart()
+                .file(TestImages.file("icon.png", TestImages.PNG))
+                .with(HeaderIdentity.admin())
+                .with(csrf())
+                .exchange();
+        assertThat(upload).hasStatusOk();
+        String iconUrl = JsonPath.read(bodyOf(upload), "$.icon.imageUrl");
+
+        // when
+        var hidden = bodyOf(homeOf("alice", "jellyfin_user"));
+        var visible = bodyOf(homeOf("bob", "ops"));
+
+        // then
+        assertThat(hidden).doesNotContain(iconUrl, opsId.toString(), "Ops Panel");
+        assertThat(visible).contains(iconUrl);
     }
 
     @Test

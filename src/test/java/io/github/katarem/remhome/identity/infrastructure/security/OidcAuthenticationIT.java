@@ -149,6 +149,54 @@ class OidcAuthenticationIT {
     }
 
     @Test
+    void should_ignore_forward_auth_identity_headers_when_mode_is_oidc() {
+        // when: 127.0.0.1 is a trusted proxy, but identity headers only count in header mode
+        var response = mockMvc.get()
+                .uri("/api/me")
+                .header("Remote-User", "root")
+                .header("Remote-Groups", OidcModeIntegrationTest.ADMIN_GROUP)
+                .exchange();
+
+        // then
+        assertThat(response).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void should_keep_oidc_identity_when_request_also_carries_forward_auth_headers() {
+        // given
+        var login = OidcLoginFlow.login(
+                mockMvc,
+                ISSUER_PATH,
+                Map.of(
+                        "sub",
+                        "i9j0",
+                        "preferred_username",
+                        "alice",
+                        OidcModeIntegrationTest.GROUPS_CLAIM,
+                        List.of("jellyfin_user")));
+
+        // when
+        var me = mockMvc.get()
+                .uri("/api/me")
+                .session(login.session())
+                .header("Remote-User", "root")
+                .header("Remote-Groups", OidcModeIntegrationTest.ADMIN_GROUP)
+                .exchange();
+        var adminApi = mockMvc.get()
+                .uri("/api/admin/apps")
+                .session(login.session())
+                .header("Remote-User", "root")
+                .header("Remote-Groups", OidcModeIntegrationTest.ADMIN_GROUP)
+                .exchange();
+
+        // then
+        assertThat(me).bodyJson().isLenientlyEqualTo("""
+                {"username": "alice", "groups": ["jellyfin_user"], "admin": false}
+                """);
+        assertThat(adminApi).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void should_fall_back_to_subject_and_no_groups_when_claims_are_missing() {
         // when
         var login = OidcLoginFlow.login(mockMvc, ISSUER_PATH, Map.of("sub", "g7h8"));
