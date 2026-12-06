@@ -1,0 +1,28 @@
+# Version control and CI
+.git
+.github
+
+# Local build output and caches (the image builds everything itself)
+build
+.gradle
+**/node_modules
+frontend/dist
+frontend/src/api/schema.gen.ts
+
+# Not needed to build the image
+docs
+e2e
+examples
+scripts
+*.md
+
+# Secrets and local environment
+.env
+.env.*
+
+# Editors, OS and logs
+.idea
+.vscode
+*.iml
+.DS_Store
+*.log

@@ -1,0 +1,11 @@
+{
+  "welcome": {
+    "default": "Welcome, {{name}}!"
+  },
+  "apps": {
+    "label": "Applications",
+    "empty": "There are no applications available for you yet.",
+    "error": "Your applications could not be loaded.",
+    "opensInNewTab": "(opens in a new tab)"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "appName": "rem-home",
+  "actions": {
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "close": "Cerrar",
+    "retry": "Reintentar",
+    "account": "Cuenta",
+    "logout": "Cerrar sesión"
+  },
+  "state": {
+    "loading": "Cargando…",
+    "error": "Algo ha ido mal. Inténtalo de nuevo.",
+    "empty": "Todavía no hay nada aquí.",
+    "pageError": "No se ha podido cargar esta página. Recárgala para volver a intentarlo."
+  },
+  "session": {
+    "menuLabel": "Menú de usuario",
+    "signedInAs": "Sesión iniciada como {{name}}",
+    "administration": "Administración",
+    "loggingOut": "Cerrando sesión…",
+    "logoutFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
+  },
+  "upload": {
+    "fileRequired": "Elige un fichero primero.",
+    "uploading": "Subiendo…",
+    "unsupportedType": "Este tipo de fichero no está admitido."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La página que buscas no existe.",
+    "backHome": "Volver al inicio"
+  }
+}

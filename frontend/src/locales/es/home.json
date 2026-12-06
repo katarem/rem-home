@@ -1,0 +1,11 @@
+{
+  "welcome": {
+    "default": "¡Hola, {{name}}!"
+  },
+  "apps": {
+    "label": "Aplicaciones",
+    "empty": "Todavía no tienes aplicaciones disponibles.",
+    "error": "No se han podido cargar tus aplicaciones.",
+    "opensInNewTab": "(se abre en una pestaña nueva)"
+  }
+}

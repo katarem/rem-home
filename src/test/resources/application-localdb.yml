@@ -1,0 +1,10 @@
+# Test profile for environments without a Docker daemon: integration tests use an existing PostgreSQL
+# database instead of Testcontainers. Activated by the build when REM_HOME_TEST_DB_URL is set.
+spring:
+  datasource:
+    url: ${REM_HOME_TEST_DB_URL}
+    username: ${REM_HOME_TEST_DB_USERNAME}
+    password: ${REM_HOME_TEST_DB_PASSWORD}
+    # Several Spring test contexts (one per configuration) stay cached and share this database.
+    hikari:
+      maximum-pool-size: 3
