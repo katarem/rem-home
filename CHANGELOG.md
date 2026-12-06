@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+It is generated automatically from the commit history by [git-cliff](https://git-cliff.org); do not edit it by hand.
+
+## [0.1.0](https://github.com/katarem/rem-home/releases/tag/v0.1.0) - 2026-12-06
+
+### Features
+
+- **web:** Scaffold SPA and add launcher presentational components ([ef54d5a](https://github.com/katarem/rem-home/commit/ef54d5ad6d45be8765077dbdf2e2632eada6ab4b))
+- **auth:** Add OIDC and trusted forward-auth header authentication ([d4b792e](https://github.com/katarem/rem-home/commit/d4b792ec9c3da4e0958c3d82fd62dc608f43908e))
+- Serve the SPA and add apps, settings and home APIs ([18e6e4e](https://github.com/katarem/rem-home/commit/18e6e4eed8561dfaa3194bb4488675b2b0e08fbf))
+- **icons:** Discover app icons automatically with overrides ([a4b80a9](https://github.com/katarem/rem-home/commit/a4b80a9fd5c48178865cbcf4784b170eb330e392))
+- **web:** Wire home and admin pages to the API ([2f6e42f](https://github.com/katarem/rem-home/commit/2f6e42fb240f408bb048e724dc8e55561681e96d))
+
+### Bug Fixes
+
+- **upload:** Answer 413 instead of resetting the connection on large uploads ([35d06fc](https://github.com/katarem/rem-home/commit/35d06fcf38f043ecc28509dcce84507c5bf40b20))
+- **icons:** Bound icon discovery and block private hosts from page links ([c1391bf](https://github.com/katarem/rem-home/commit/c1391bf80d2002ae70a6ea18e8c7b2085b5f4a39))
+- **icons:** Treat NAT64 and 6to4 addresses of private hosts as non-public ([8b437b5](https://github.com/katarem/rem-home/commit/8b437b50aa972d006a67b1872eb3afdb748deaa0))
+
