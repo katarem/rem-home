@@ -44,3 +44,5 @@ identity_providers:
         access_token_signed_response_alg: 'none'
         userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_basic'
+        # rem-home is a first-party app: skip the consent screen. Use 'explicit' to show it.
+        consent_mode: 'implicit'

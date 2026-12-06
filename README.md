@@ -503,6 +503,9 @@ check uses `SERVER_SERVLET_CONTEXT_PATH` automatically.
 
 ## Manual verification checklist (Authelia)
 
+For an automated OIDC login check against a real Authelia instance, run `bash e2e/authelia/run-oidc-smoke.sh`
+(see [`e2e/authelia/README.md`](e2e/authelia/README.md)); it prints `SMOKE OK` on success.
+
 Use it after installing or upgrading, or to validate a change. Prepare two Authelia users: `alice` in group
 `jellyfin_user` and `bob` in group `rem_home_admin`. As `bob`, create three apps: `Public` (no groups), `Jellyfin`
 (group `jellyfin_user`) and `Ops` (group `ops`, *Open in new tab* checked).

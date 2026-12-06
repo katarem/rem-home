@@ -16,3 +16,6 @@ bin/
 
 # OS
 .DS_Store
+
+# Authelia OIDC smoke test (e2e/authelia/run-oidc-smoke.sh): binary, generated secrets, keys and logs
+e2e/authelia/tmp/

@@ -1,0 +1,77 @@
+# Authelia 4.39 configuration for the OIDC smoke test (run-oidc-smoke.sh). Never use it in production.
+#
+# It holds no secrets: Authelia runs with its working directory in the run directory created by the script
+# (e2e/authelia/tmp/run), so the relative paths below point to files generated there at runtime, and it is loaded
+# with the 'template' filter (--config.experimental.filters template) to read the ports and the client secret
+# digest from the environment and the JWKS key from a file. The other secrets come from AUTHELIA_*_FILE variables.
+theme: 'light'
+
+log:
+  level: 'info'
+
+server:
+  address: 'tcp://127.0.0.1:{{ env "SMOKE_AUTHELIA_PORT" }}/'
+  tls:
+    key: './tls/private.pem'
+    certificate: './tls/public.crt'
+
+# The test may run without Internet access.
+ntp:
+  disable_startup_check: true
+
+authentication_backend:
+  password_reset:
+    disable: true
+  file:
+    path: './users.yml'
+    watch: false
+
+access_control:
+  # Only the OIDC client is used; its authorization_policy applies to the login.
+  default_policy: 'one_factor'
+
+session:
+  cookies:
+    - domain: 'remhome.test'
+      authelia_url: 'https://auth.remhome.test:{{ env "SMOKE_AUTHELIA_PORT" }}'
+
+storage:
+  local:
+    path: './db.sqlite3'
+
+notifier:
+  filesystem:
+    filename: './notification.txt'
+
+identity_providers:
+  oidc:
+    jwks:
+      - key_id: 'smoke'
+        algorithm: 'RS256'
+        use: 'sig'
+        key: {{ secret "./oidc/private.pem" | mindent 10 "|" | msquote }}
+    clients:
+      # Same settings as examples/authelia/oidc-client.yml, except: one_factor (the test cannot do TOTP),
+      # implicit consent (no consent screen) and a loopback http redirect URI.
+      - client_id: 'rem-home'
+        client_name: 'rem-home (smoke test)'
+        client_secret: '{{ env "SMOKE_CLIENT_SECRET_DIGEST" }}'
+        public: false
+        authorization_policy: 'one_factor'
+        consent_mode: 'implicit'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          - 'http://localhost:{{ env "SMOKE_REM_HOME_PORT" }}/login/oauth2/code/rem-home'
+        scopes:
+          - 'openid'
+          - 'profile'
+          - 'email'
+          - 'groups'
+        response_types:
+          - 'code'
+        grant_types:
+          - 'authorization_code'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
