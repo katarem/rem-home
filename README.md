@@ -18,7 +18,9 @@ shows the icons of the apps **you** are allowed to use, based on your identity p
 - **Automatic icons.** When you add an app, rem-home looks for its icon (SVG, web manifest, apple-touch-icon,
   `<link rel="icon">`, `favicon.ico`) and falls back to [dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
   by name. Icons are stored and served by rem-home, so loading the home page never contacts your apps. You can
-  always upload an icon, use an external image URL or pick a dashboard-icons name.
+  always upload an icon, use an external image URL or pick a dashboard-icons name. Automatic detection makes at most
+  10 requests per page, and it only follows icon links to another host when that host has public addresses, so an
+  app page cannot make rem-home call other services of your network.
 - **Administration screen** for members of an admin group: manage apps (name, URL, description, groups, order, open in a
   new tab, icon), the welcome message (`{name}` is replaced with the user's name) and the wallpaper.
 - **Logout and account links** wired to your identity provider.
@@ -172,7 +174,7 @@ variable when a required value is missing or invalid.
 | `REM_HOME_ADMIN_GROUP` | `rem_home_admin` | Members of this group can use the admin screen and `/api/admin/**`. |
 | `REM_HOME_ACCOUNT_URL` | *(empty)* | Link for the "Account" entry of the user menu, for example `https://auth.example.com/settings`. Hidden when empty. |
 | `REM_HOME_LOGOUT_URL` | *(empty)* | Where users go after logging out of rem-home. **Required in `header` mode.** In `oidc` mode it is the fallback when the provider does not announce an `end_session_endpoint` (Authelia: `https://auth.example.com/logout?rd=https://home.example.com/`). |
-| `REM_HOME_PUBLIC_URL` | *(empty)* | Public base URL of rem-home including any sub-path, without trailing slash (for example `https://home.example.com` or `https://example.com/home`). When set it fixes the OIDC `redirect_uri` and the post-logout redirect; when empty they are derived from the request (and trusted `X-Forwarded-*` headers). |
+| `REM_HOME_PUBLIC_URL` | *(empty)* | Public base URL of rem-home including any sub-path, without trailing slash (for example `https://home.example.com` or `https://example.com/home`). When set it fixes the OIDC `redirect_uri` and the post-logout redirect; when empty they are derived from the request (and trusted `X-Forwarded-*` headers). When it is `https://…`, the session cookie is marked `Secure` even if TLS ends at the reverse proxy; without it, set `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` behind a TLS proxy. |
 | `REM_HOME_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` | Comma-separated IPs/CIDR ranges of the reverse proxies. Identity headers (`header` mode) and `Forwarded`/`X-Forwarded-*` headers are ignored from any other address. See the [security warning](#security-warning-trusted-proxies). |
 | `REM_HOME_AUTH_OIDC_ISSUER_URI` | *(empty)* | Issuer of the OpenID Connect provider (discovery via `/.well-known/openid-configuration`). **Required in `oidc` mode.** Must match the provider's `issuer` exactly, including any trailing slash. |
 | `REM_HOME_AUTH_OIDC_CLIENT_ID` | *(empty)* | OIDC client id. **Required in `oidc` mode.** |
@@ -186,7 +188,7 @@ variable when a required value is missing or invalid.
 | `REM_HOME_AUTH_HEADER_EMAIL` | `Remote-Email` | Header with the email address (`header` mode). |
 | `REM_HOME_AUTH_HEADER_GROUPS_SEPARATOR` | `,` | Separator of the groups header. Values are trimmed and empty items ignored (`a, b ,,c` → `a`, `b`, `c`). |
 | `REM_HOME_ICONS_DASHBOARD_ICONS_BASE_URL` | `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons` | Base URL of dashboard-icons; icons are fetched from `{base}/png/{name}.png`. Point it to a mirror if needed. |
-| `REM_HOME_ICONS_TIMEOUT` | `5s` | Connect and read timeout for each icon download (Spring duration format: `500ms`, `5s`, `1m`). |
+| `REM_HOME_ICONS_TIMEOUT` | `5s` | Connect and read timeout for each icon download (Spring duration format: `500ms`, `5s`, `1m`). Fetching one icon, including the whole automatic detection on an app page, stops after three times this value. |
 | `SPRING_DATASOURCE_URL` | *(required)* | JDBC URL, for example `jdbc:postgresql://postgres:5432/remhome`. |
 | `SPRING_DATASOURCE_USERNAME` | *(required)* | Database user. |
 | `SPRING_DATASOURCE_PASSWORD` | *(required)* | Database password. |
@@ -499,7 +501,8 @@ check uses `SERVER_SERVLET_CONTEXT_PATH` automatically.
 | Provider says the `redirect_uri` is invalid | Set `REM_HOME_PUBLIC_URL`, or add the proxy to `REM_HOME_TRUSTED_PROXIES` so `X-Forwarded-Proto/Host` are applied; register exactly `<public URL>/login/oauth2/code/rem-home`. |
 | `header` mode always answers `401` | The proxy does not send `Remote-User`, or the proxy's address is not in `REM_HOME_TRUSTED_PROXIES` (with Docker it is rarely `127.0.0.1`). |
 | Signed in but no apps / not admin | Check `GET /api/me` in the browser: the `groups` there are what rem-home received. Fix the groups claim/scope (OIDC) or the groups header. |
-| An app has no icon | The site did not expose one, redirected to the login portal, or uses a certificate the JVM does not trust. Pick a dashboard-icons name or upload one. |
+| An app has no icon | The site did not expose one, redirected to the login portal, declared it on another host with a private address, or uses a certificate the JVM does not trust. Pick a dashboard-icons name, an image URL or upload one. |
+| A script calling the API gets `403` on its second `POST`/`PUT`/`DELETE` | CSRF protection: the `XSRF-TOKEN` cookie is renewed after authenticated requests. Send the current cookie value in the `X-XSRF-TOKEN` header on every mutating request (keep a cookie jar), not the first token you received. |
 
 ## Manual verification checklist (Authelia)
 
