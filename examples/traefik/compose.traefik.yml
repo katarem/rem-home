@@ -40,7 +40,7 @@ services:
     environment: !override
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/remhome
       SPRING_DATASOURCE_USERNAME: remhome
-      SPRING_DATASOURCE_PASSWORD: ${REM_HOME_DB_PASSWORD:-change-me}
+      SPRING_DATASOURCE_PASSWORD: ${REM_HOME_DB_PASSWORD:?set REM_HOME_DB_PASSWORD in .env}
       REM_HOME_ADMIN_GROUP: rem_home_admin
       REM_HOME_ACCOUNT_URL: https://auth.example.com/settings
       REM_HOME_AUTH_MODE: header

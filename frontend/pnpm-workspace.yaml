@@ -1,3 +1,7 @@
+# pnpm 12 refuses packages published less than its minimum release age ago (supply-chain protection).
+# These exact versions were pinned on 2026-12-05, when they were still newer than that window, so they
+# are excluded explicitly. Remove each entry once its version is older than the window (Dependabot does
+# not clean this list).
 minimumReleaseAgeExclude:
   - '@hookform/resolvers@7.0.12'
   - '@radix-ui/env-check@0.0.2'
