@@ -38,7 +38,12 @@ class PublicAddressesTest {
                 "ff02::1",
                 "::ffff:192.168.1.1",
                 "::ffff:127.0.0.1",
-                "::10.0.0.1"
+                "::10.0.0.1",
+                "64:ff9b::c0a8:101",
+                "64:ff9b::7f00:1",
+                "64:ff9b:1::808:808",
+                "2002:c0a8:0101::1",
+                "2002:0a00:0001::1"
             })
     void should_not_consider_public_the_addresses_of_the_local_machine_or_network(String literal)
             throws UnknownHostException {
@@ -55,7 +60,9 @@ class PublicAddressesTest {
                 "151.101.1.229",
                 "2606:4700:4700::1111",
                 "2001:4860:4860::8888",
-                "::ffff:8.8.8.8"
+                "::ffff:8.8.8.8",
+                "64:ff9b::808:808",
+                "2002:0808:0808::1"
             })
     void should_consider_public_the_addresses_of_the_internet(String literal) throws UnknownHostException {
         assertThat(PublicAddresses.isPublic(address(literal))).isTrue();
