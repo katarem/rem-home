@@ -1,7 +1,8 @@
 # rem-home with PostgreSQL, ready to sit behind your reverse proxy.
 #
 #   1. Replace the example.com URLs. Set the secrets in a .env file next to this file
-#      (REM_HOME_DB_PASSWORD, REM_HOME_AUTH_OIDC_CLIENT_SECRET): compose refuses to start without them.
+#      (REM_HOME_DB_PASSWORD, and REM_HOME_AUTH_OIDC_CLIENT_SECRET in OIDC mode). Compose refuses to start
+#      without the database password, and rem-home refuses to start in OIDC mode without the client secret.
 #   2. docker compose up -d
 #
 # Authentication mode 1 (active below): OpenID Connect, e.g. Authelia (authelia/oidc-client.yml).
@@ -36,7 +37,7 @@ services:
       REM_HOME_AUTH_MODE: oidc
       REM_HOME_AUTH_OIDC_ISSUER_URI: https://auth.example.com
       REM_HOME_AUTH_OIDC_CLIENT_ID: rem-home
-      REM_HOME_AUTH_OIDC_CLIENT_SECRET: ${REM_HOME_AUTH_OIDC_CLIENT_SECRET:?set REM_HOME_AUTH_OIDC_CLIENT_SECRET in .env}
+      REM_HOME_AUTH_OIDC_CLIENT_SECRET: ${REM_HOME_AUTH_OIDC_CLIENT_SECRET:-}
       # REM_HOME_AUTH_OIDC_GROUPS_CLAIM: groups
       # Fallback logout target when the IdP does not announce an end_session_endpoint.
       REM_HOME_LOGOUT_URL: https://auth.example.com/logout

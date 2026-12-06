@@ -647,8 +647,23 @@ the default `GITHUB_TOKEN`. Later, protect `main` with a repository ruleset:
    `pr-title`), *Block force pushes* and *Restrict deletions*.
 3. Under *Bypass list*, add **GitHub Actions** (the `github-actions` app) so the release workflow can still push the
    `chore(release)` commit and the tag. If the bypass is not available for your account type, use a fine-grained
-   token or a GitHub App with `contents: write` stored as a repository secret and pass it to the release job's
-   checkout.
+   token or a GitHub App with `contents: write` stored as a repository secret and use it as `GH_TOKEN` in the
+   release job's *Push the release commit and tag* step.
+
+### When a release fails half-way
+
+The release job publishes nothing until the `vX.Y.Z` tag is pushed, and it stops without publishing if `main` moved
+while it ran (the next queued run releases the newer commit). If the image push or the GitHub Release creation fails
+*after* the tag was pushed, re-running the job does not help (it stops at *Check that main has not moved*, because
+`main` now has the release commit). Recover by hand from the tag:
+
+```bash
+git fetch --tags && git switch --detach vX.Y.Z
+./gradlew bootJar -Pversion=X.Y.Z
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg VERSION=X.Y.Z \
+  -t ghcr.io/katarem/rem-home:X.Y.Z -t ghcr.io/katarem/rem-home:latest --push .
+gh release create vX.Y.Z build/libs/rem-home-X.Y.Z.jar --verify-tag --title vX.Y.Z --generate-notes
+```
 
 ### Making the container image public
 

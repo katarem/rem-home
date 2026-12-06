@@ -148,8 +148,10 @@ jobs:
       # If main moved while this job ran, the queued run releases the newer commit instead; publishing here
       # would create a version without a tag that the next run could overwrite.
       - name: Check that main has not moved
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          remote_head="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          remote_head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha)"
           if [[ "${remote_head}" != "${GITHUB_SHA}" ]]; then
             echo "::error::${GITHUB_REF_NAME} moved to ${remote_head} during the release of ${GITHUB_SHA}; nothing was published."
             exit 1
@@ -162,7 +164,8 @@ jobs:
         run: |
           auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 --wrap=0)"
           echo "::add-mask::${auth}"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+          # Hooks are disabled: build tools that ran earlier in this job must not see the token through them.
+          git -c core.hooksPath=/dev/null -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
             push --atomic origin "HEAD:${GITHUB_REF_NAME}" "v${VERSION}"
 
       - name: Log in to GitHub Container Registry
