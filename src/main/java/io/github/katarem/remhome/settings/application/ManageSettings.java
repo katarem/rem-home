@@ -7,7 +7,10 @@ import io.github.katarem.remhome.settings.domain.SettingsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Administration of the home settings: welcome message and wallpaper. Replaced wallpapers are deleted. */
+/**
+ * Administration of the home settings: welcome message and wallpaper. Replaced wallpapers are deleted. Every change
+ * locks the settings first, so concurrent changes never overwrite each other.
+ */
 @Service
 public class ManageSettings {
 
@@ -26,7 +29,7 @@ public class ManageSettings {
 
     @Transactional
     public Settings updateWelcomeMessage(String welcomeMessage) {
-        return settings.save(settings.get().withWelcomeMessage(welcomeMessage));
+        return settings.save(settings.getForUpdate().withWelcomeMessage(welcomeMessage));
     }
 
     /**
@@ -35,8 +38,9 @@ public class ManageSettings {
      */
     @Transactional
     public Settings setWallpaper(byte[] content) {
-        var image = images.save(Image.create(content, Image.MAX_WALLPAPER_BYTES));
-        var current = settings.get();
+        var wallpaper = Image.create(content, Image.MAX_WALLPAPER_BYTES);
+        var current = settings.getForUpdate();
+        var image = images.save(wallpaper);
         var saved = settings.save(current.withWallpaper(image.id()));
         current.wallpaperId().ifPresent(images::delete);
         return saved;
@@ -44,7 +48,7 @@ public class ManageSettings {
 
     @Transactional
     public void removeWallpaper() {
-        var current = settings.get();
+        var current = settings.getForUpdate();
         settings.save(current.withoutWallpaper());
         current.wallpaperId().ifPresent(images::delete);
     }

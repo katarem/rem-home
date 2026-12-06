@@ -169,4 +169,44 @@ class IconCandidateExtractorTest {
         // then
         assertThat(asStrings(candidates)).containsExactly("http://192.168.1.10:8989/favicon.ico");
     }
+
+    @Test
+    void should_keep_best_candidates_and_favicon_ico_within_request_limit_when_page_declares_many_icons() {
+        // given
+        var links = new StringBuilder("<link rel=\"manifest\" href=\"/manifest.json\">");
+        for (var size = 1; size <= 500; size++) {
+            links.append("<link rel=\"icon\" href=\"/icon-%d.png\" sizes=\"%dx%d\">".formatted(size, size, size));
+        }
+        var manifestIcons = new StringBuilder("{\"icons\": [");
+        for (var index = 0; index < 500; index++) {
+            manifestIcons.append(index == 0 ? "" : ",").append("{\"src\": \"/m-%d.png\"}".formatted(index));
+        }
+        manifestIcons.append("]}");
+
+        // when
+        var candidates =
+                extractor.candidates(page(links.toString()), PAGE, uri -> Optional.of(manifestIcons.toString()));
+
+        // then the manifest was one request, so the candidates take the rest of the limit
+        assertThat(candidates).hasSize(IconCandidateExtractor.MAX_REQUESTS - 1);
+        assertThat(asStrings(candidates))
+                .startsWith("https://sonarr.example.com/icon-500.png", "https://sonarr.example.com/icon-499.png")
+                .endsWith("https://sonarr.example.com/favicon.ico");
+    }
+
+    @Test
+    void should_use_whole_request_limit_for_candidates_when_page_has_no_manifest() {
+        // given
+        var links = new StringBuilder();
+        for (var size = 1; size <= 50; size++) {
+            links.append("<link rel=\"icon\" href=\"/icon-%d.png\" sizes=\"%dx%d\">".formatted(size, size, size));
+        }
+
+        // when
+        var candidates = extractor.candidates(page(links.toString()), PAGE, NO_MANIFEST);
+
+        // then
+        assertThat(candidates).hasSize(IconCandidateExtractor.MAX_REQUESTS);
+        assertThat(asStrings(candidates)).endsWith("https://sonarr.example.com/favicon.ico");
+    }
 }

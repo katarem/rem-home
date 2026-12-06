@@ -20,6 +20,12 @@ class JpaSettingsRepository implements SettingsRepository {
     }
 
     @Override
+    public Settings getForUpdate() {
+        settings.lockById(SettingsEntity.SINGLETON_ID).orElseThrow(JpaSettingsRepository::missingRow);
+        return get();
+    }
+
+    @Override
     public Settings save(Settings newSettings) {
         var entity = entity();
         entity.welcomeMessage = newSettings.welcomeMessage();
@@ -29,8 +35,11 @@ class JpaSettingsRepository implements SettingsRepository {
     }
 
     private SettingsEntity entity() {
-        return settings.findById(SettingsEntity.SINGLETON_ID)
-                .orElseThrow(() -> new IllegalStateException("The settings row is missing: check the migrations"));
+        return settings.findById(SettingsEntity.SINGLETON_ID).orElseThrow(JpaSettingsRepository::missingRow);
+    }
+
+    private static IllegalStateException missingRow() {
+        return new IllegalStateException("The settings row is missing: check the migrations");
     }
 
     private static Settings toDomain(SettingsEntity entity) {

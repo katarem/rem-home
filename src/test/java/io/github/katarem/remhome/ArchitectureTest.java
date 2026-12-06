@@ -61,4 +61,16 @@ class ArchitectureTest {
                 .allowEmptyShould(true)
                 .check(productionClasses);
     }
+
+    @Test
+    void should_not_depend_on_identity_infrastructure_from_other_business_contexts() {
+        noClasses()
+                .that()
+                .resideInAnyPackage(
+                        BASE_PACKAGE + ".catalog..", BASE_PACKAGE + ".settings..", BASE_PACKAGE + ".media..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(BASE_PACKAGE + ".identity.infrastructure..")
+                .check(productionClasses);
+    }
 }

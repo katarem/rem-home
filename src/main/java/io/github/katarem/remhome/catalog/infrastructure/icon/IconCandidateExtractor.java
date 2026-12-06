@@ -22,9 +22,14 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Finds the icons a web page declares, best first: {@code <link rel="icon">}, {@code <link rel="apple-touch-icon">}
  * and the {@code icons} of its web app manifest, ordered by SVG (scalable) first and then by largest declared size,
- * and finally the conventional {@code /favicon.ico}.
+ * and finally the conventional {@code /favicon.ico}. The page is third-party content, so at most
+ * {@value #MAX_REQUESTS} URLs come out of it, the manifest included: a page with thousands of links cannot keep the
+ * discovery busy.
  */
 final class IconCandidateExtractor {
+
+    /** Requests one page may cause: its manifest plus the icon candidates, {@code /favicon.ico} included. */
+    static final int MAX_REQUESTS = 10;
 
     /** Apple touch icons are 180x180 unless they declare another size. */
     static final int APPLE_TOUCH_ICON_DEFAULT_SIZE = 180;
@@ -43,7 +48,8 @@ final class IconCandidateExtractor {
      * @param html the page content (only its {@code <link>} elements are read)
      * @param pageUri the final URL of the page, against which relative references are resolved
      * @param manifestLoader downloads the web app manifest; empty when it cannot be obtained
-     * @return absolute http(s) icon URLs, without duplicates, ending with {@code /favicon.ico}
+     * @return absolute http(s) icon URLs, best first and without duplicates, ending with {@code /favicon.ico}; at most
+     *     {@value #MAX_REQUESTS} minus one when a manifest was requested
      */
     List<URI> candidates(String html, URI pageUri, Function<URI, Optional<String>> manifestLoader) {
         var document = Jsoup.parse(html, pageUri.toString());
@@ -69,8 +75,14 @@ final class IconCandidateExtractor {
             manifestLoader.apply(manifest).ifPresent(json -> candidates.addAll(manifestIcons(json, manifest)));
         }
         candidates.sort(BEST_FIRST);
+        var maxCandidates = MAX_REQUESTS - (manifestUri == null ? 0 : 1);
         var ordered = new LinkedHashSet<URI>();
-        candidates.forEach(candidate -> ordered.add(candidate.uri()));
+        candidates.stream()
+                .map(Candidate::uri)
+                .distinct()
+                // One place is kept for /favicon.ico, the conventional fallback.
+                .limit(maxCandidates - 1L)
+                .forEach(ordered::add);
         ordered.add(pageUri.resolve("/favicon.ico"));
         return List.copyOf(ordered);
     }

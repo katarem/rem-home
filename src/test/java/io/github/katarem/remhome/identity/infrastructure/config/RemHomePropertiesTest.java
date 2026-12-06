@@ -3,13 +3,11 @@ package io.github.katarem.remhome.identity.infrastructure.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.katarem.remhome.identity.infrastructure.config.RemHomeProperties.AuthMode;
-import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.util.unit.DataSize;
 
 /** Binds the real {@code application.yml} and checks that invalid configuration fails the startup (fail fast). */
 class RemHomePropertiesTest {
@@ -132,6 +130,7 @@ class RemHomePropertiesTest {
             assertThat(properties.adminGroup()).isEqualTo("rem_home_admin");
             assertThat(properties.accountUrl()).isEmpty();
             assertThat(properties.publicUrl()).isEmpty();
+            assertThat(properties.isPublishedOverHttps()).isFalse();
             assertThat(properties.trustedProxies()).containsExactly("127.0.0.1/32", "::1/128");
             var header = properties.auth().header();
             assertThat(header.user()).isEqualTo("Remote-User");
@@ -143,8 +142,6 @@ class RemHomePropertiesTest {
             assertThat(oidc.scopes()).containsExactly("openid", "profile", "email", "groups");
             assertThat(oidc.groupsClaim()).isEqualTo("groups");
             assertThat(oidc.usernameClaim()).isEqualTo("preferred_username");
-            assertThat(properties.icons().timeout()).isEqualTo(Duration.ofSeconds(5));
-            assertThat(properties.icons().maxBytes()).isEqualTo(DataSize.ofMegabytes(1));
         });
     }
 
@@ -165,6 +162,7 @@ class RemHomePropertiesTest {
                     assertThat(properties.auth().mode()).isEqualTo(AuthMode.OIDC);
                     assertThat(properties.auth().oidc().groupsClaim()).isEqualTo("roles");
                     assertThat(properties.publicUrl()).isEqualTo("https://home.example.com/home");
+                    assertThat(properties.isPublishedOverHttps()).isTrue();
                     assertThat(properties.auth().oidc().toString()).doesNotContain("secret");
                 });
     }

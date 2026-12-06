@@ -16,11 +16,15 @@ create table apps (
   open_in_new_tab boolean not null default false,
   icon_mode text not null default 'AUTO' check (icon_mode in ('AUTO', 'DASHBOARD_ICON', 'URL', 'UPLOAD')),
   icon_ref text,
-  icon_image_id uuid references images (id) on delete set null,
+  -- No "on delete" action: deleting an image still in use fails instead of leaving an app the domain cannot load.
+  -- The application detaches an image from its app before deleting it.
+  icon_image_id uuid references images (id),
   icon_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint apps_icon_ref_matches_mode check ((icon_mode in ('DASHBOARD_ICON', 'URL')) = (icon_ref is not null))
+  constraint apps_icon_ref_matches_mode check ((icon_mode in ('DASHBOARD_ICON', 'URL')) = (icon_ref is not null)),
+  constraint apps_icon_image_has_update_time check ((icon_image_id is null) = (icon_updated_at is null)),
+  constraint apps_uploaded_icon_has_image check (icon_mode <> 'UPLOAD' or icon_image_id is not null)
 );
 
 create index apps_icon_image_id_idx on apps (icon_image_id);
@@ -35,7 +39,8 @@ create table app_required_groups (
 create table settings (
   id smallint primary key default 1 check (id = 1),
   welcome_message text not null default '' check (char_length(welcome_message) <= 500),
-  wallpaper_image_id uuid references images (id) on delete set null,
+  -- No "on delete" action, as for app icons: the wallpaper is detached before its image is deleted.
+  wallpaper_image_id uuid references images (id),
   updated_at timestamptz not null default now()
 );
 

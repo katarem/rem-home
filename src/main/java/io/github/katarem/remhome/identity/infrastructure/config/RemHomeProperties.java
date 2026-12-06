@@ -8,11 +8,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.util.unit.DataSize;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -35,11 +33,9 @@ public record RemHomeProperties(
         @Pattern(regexp = HTTP_URL_OR_EMPTY, message = "rem-home.public-url (REM_HOME_PUBLIC_URL) " + URL_MESSAGE)
         String publicUrl,
 
-        List<String> trustedProxies,
-        @Valid Icons icons) {
+        List<String> trustedProxies) {
 
     static final String HTTP_URL_OR_EMPTY = "^$|^https?://\\S+$";
-    static final String HTTP_URL = "^https?://\\S+$";
     static final String URL_MESSAGE = "must be an absolute http(s) URL";
 
     public RemHomeProperties {
@@ -55,7 +51,11 @@ public record RemHomeProperties(
                         .map(String::strip)
                         .filter(cidr -> !cidr.isEmpty())
                         .toList();
-        icons = Objects.requireNonNullElseGet(icons, () -> new Icons(null, null, null));
+    }
+
+    /** Whether users reach rem-home over TLS, as declared by the public URL (often terminated by a reverse proxy). */
+    public boolean isPublishedOverHttps() {
+        return publicUrl.startsWith("https://");
     }
 
     public GroupName adminGroupName() {
@@ -202,28 +202,6 @@ public record RemHomeProperties(
         /** Names of every identity header, which must only be trusted when they come from a trusted proxy. */
         public List<String> identityHeaderNames() {
             return List.of(user, groups, name, email);
-        }
-    }
-
-    public record Icons(
-            @NotNull(
-                    message = "rem-home.icons.dashboard-icons-base-url (REM_HOME_ICONS_DASHBOARD_ICONS_BASE_URL) "
-                            + "is required")
-            @Pattern(
-                    regexp = HTTP_URL,
-                    message = "rem-home.icons.dashboard-icons-base-url (REM_HOME_ICONS_DASHBOARD_ICONS_BASE_URL) "
-                            + URL_MESSAGE)
-            String dashboardIconsBaseUrl,
-
-            @NotNull(message = "rem-home.icons.timeout (REM_HOME_ICONS_TIMEOUT) is required")
-            Duration timeout,
-
-            @NotNull(message = "rem-home.icons.max-bytes is required") DataSize maxBytes) {
-
-        public Icons {
-            if (dashboardIconsBaseUrl != null) {
-                dashboardIconsBaseUrl = withoutTrailingSlash(dashboardIconsBaseUrl.strip());
-            }
         }
     }
 }
