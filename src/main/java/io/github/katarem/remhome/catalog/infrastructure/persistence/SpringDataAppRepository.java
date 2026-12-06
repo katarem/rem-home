@@ -14,4 +14,11 @@ interface SpringDataAppRepository extends JpaRepository<AppEntity, UUID> {
 
     @EntityGraph(attributePaths = "requiredGroups")
     Optional<AppEntity> findWithGroupsById(UUID id);
+
+    /**
+     * Row lock of the app for the rest of the transaction. Native because PostgreSQL rejects {@code FOR UPDATE} on the
+     * outer join that loads the groups.
+     */
+    @Query(value = "select id from apps where id = :id for no key update", nativeQuery = true)
+    Optional<UUID> lockById(UUID id);
 }

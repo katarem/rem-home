@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.spring.boot.starter.security.oauth2.client)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.springdoc.openapi.webmvc.api)
+    implementation(libs.jsoup)
     runtimeOnly(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
     // Starts the PostgreSQL of compose.yaml for `./gradlew bootRun`; never packaged in the jar.
@@ -39,6 +40,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.archunit)
     testImplementation(libs.wiremock.standalone)
+    testImplementation(libs.awaitility)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

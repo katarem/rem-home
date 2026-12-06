@@ -1,8 +1,14 @@
 package io.github.katarem.remhome.catalog.infrastructure.rest;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.temporaryRedirect;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static io.github.katarem.remhome.support.CsrfTokens.csrf;
 import static io.github.katarem.remhome.support.ResponseBodies.bodyOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.katarem.remhome.catalog.domain.AppIconSourceChanged;
@@ -10,8 +16,12 @@ import io.github.katarem.remhome.support.AdminApps;
 import io.github.katarem.remhome.support.DatabaseCleaner;
 import io.github.katarem.remhome.support.HeaderIdentity;
 import io.github.katarem.remhome.support.HeaderModeIntegrationTest;
+import io.github.katarem.remhome.support.IconServerMock;
 import io.github.katarem.remhome.support.TestImages;
+import java.time.Duration;
+import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +34,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Overriding an app icon with an uploaded image, and serving stored images. */
+/** Overriding an app icon (uploaded image, external URL, dashboard-icons name), and serving stored images. */
 @HeaderModeIntegrationTest
 @RecordApplicationEvents
 class AppIconOverrideIT {
@@ -45,10 +55,46 @@ class AppIconOverrideIT {
 
     private UUID appId;
 
+    private final IconServerMock iconServer = IconServerMock.instance();
+
     @BeforeEach
     void createApp() {
         databaseCleaner.clean();
+        iconServer.server().resetAll();
         appId = AdminApps.create(mockMvc, APP_JSON);
+    }
+
+    private void stubImage(String path, byte[] content) {
+        iconServer
+                .server()
+                .stubFor(get(urlPathEqualTo(path)).willReturn(aResponse().withBody(content)));
+    }
+
+    private MvcTestResult useIconSource(String iconMode, String iconRef) {
+        var response = mockMvc.put()
+                .uri("/api/admin/apps/{id}", appId)
+                .with(HeaderIdentity.admin())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "Jellyfin", "url": "https://jellyfin.example.com", "iconMode": "%s", "iconRef": "%s"}
+                        """.formatted(iconMode, iconRef))
+                .exchange();
+        assertThat(response).hasStatusOk();
+        return response;
+    }
+
+    private @Nullable String currentImageUrl() {
+        return imageUrlOf(mockMvc.get()
+                .uri("/api/admin/apps/{id}", appId)
+                .with(HeaderIdentity.admin())
+                .exchange());
+    }
+
+    /** Waits until the icon image differs from {@code previousImageUrl} and returns the new one. */
+    private String awaitNewImageUrl(@Nullable String previousImageUrl) {
+        return Objects.requireNonNull(await().atMost(Duration.ofSeconds(5))
+                .until(this::currentImageUrl, url -> url != null && !url.equals(previousImageUrl)));
     }
 
     private MvcTestResult upload(String fileName, byte[] content) {
@@ -72,7 +118,7 @@ class AppIconOverrideIT {
         return jdbcClient.sql("select count(*) from images").query(Long.class).single();
     }
 
-    private static String imageUrlOf(MvcTestResult response) {
+    private static @Nullable String imageUrlOf(MvcTestResult response) {
         return JsonPath.read(bodyOf(response), "$.icon.imageUrl");
     }
 
@@ -264,5 +310,91 @@ class AppIconOverrideIT {
 
         // then
         assertThat(response).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void should_download_and_cache_icon_from_external_url_following_redirects_to_any_host() {
+        // given
+        iconServer
+                .server()
+                .stubFor(get(urlPathEqualTo("/external/jellyfin.png"))
+                        .willReturn(temporaryRedirect(iconServer.urlOnOtherHost("/cdn/jellyfin.png"))));
+        stubImage("/cdn/jellyfin.png", TestImages.PNG);
+
+        // when
+        var response = useIconSource("URL", iconServer.url("/external/jellyfin.png"));
+
+        // then
+        assertThat(response).bodyJson().extractingPath("$.icon.mode").isEqualTo("URL");
+        var image = getImage(awaitNewImageUrl(null));
+        assertThat(image).hasContentType(MediaType.IMAGE_PNG);
+        assertThat(image.getResponse().getContentAsByteArray()).isEqualTo(TestImages.PNG);
+    }
+
+    @Test
+    void should_download_and_cache_dashboard_icon_by_name() {
+        // given
+        stubImage(IconServerMock.dashboardIconPath("jellyseerr"), TestImages.GIF);
+
+        // when
+        var response = useIconSource("DASHBOARD_ICON", "jellyseerr");
+
+        // then
+        assertThat(response).bodyJson().extractingPath("$.icon.ref").isEqualTo("jellyseerr");
+        var image = getImage(awaitNewImageUrl(null));
+        assertThat(image).hasContentType(MediaType.IMAGE_GIF);
+        assertThat(image.getResponse().getContentAsByteArray()).isEqualTo(TestImages.GIF);
+    }
+
+    @Test
+    void should_replace_icons_of_every_mode_without_leaving_previous_images() {
+        // given
+        stubImage("/external/logo.png", TestImages.PNG);
+        stubImage(IconServerMock.dashboardIconPath("jellyseerr"), TestImages.GIF);
+        stubImage(IconServerMock.dashboardIconPath("emby"), TestImages.SVG);
+
+        // when / then: external URL
+        useIconSource("URL", iconServer.url("/external/logo.png"));
+        var urlImage = awaitNewImageUrl(null);
+        assertThat(imageCount()).isEqualTo(1);
+
+        // when / then: dashboard-icons name
+        useIconSource("DASHBOARD_ICON", "jellyseerr");
+        var dashboardImage = awaitNewImageUrl(urlImage);
+        assertThat(imageCount()).isEqualTo(1);
+        assertThat(getImage(urlImage)).hasStatus(HttpStatus.NOT_FOUND);
+
+        // when / then: upload
+        var uploadedImage = imageUrlOf(upload("icon.png", TestImages.PNG));
+        assertThat(imageCount()).isEqualTo(1);
+        assertThat(getImage(dashboardImage)).hasStatus(HttpStatus.NOT_FOUND);
+
+        // when / then: back to a dashboard-icons name
+        useIconSource("DASHBOARD_ICON", "emby");
+        var finalImage = awaitNewImageUrl(uploadedImage);
+        assertThat(imageCount()).isEqualTo(1);
+        assertThat(getImage(uploadedImage)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(getImage(finalImage)).hasContentType("image/svg+xml");
+    }
+
+    @Test
+    void should_keep_previous_icon_when_new_source_cannot_be_downloaded() {
+        // given
+        stubImage(IconServerMock.dashboardIconPath("jellyseerr"), TestImages.GIF);
+        useIconSource("DASHBOARD_ICON", "jellyseerr");
+        var dashboardImage = awaitNewImageUrl(null);
+
+        // when
+        useIconSource("URL", iconServer.url("/external/missing.png"));
+
+        // then
+        await().atMost(Duration.ofSeconds(5))
+                .until(() -> !iconServer
+                        .server()
+                        .findAll(getRequestedFor(urlPathEqualTo("/external/missing.png")))
+                        .isEmpty());
+        await().during(Duration.ofMillis(500))
+                .atMost(Duration.ofSeconds(2))
+                .until(() -> dashboardImage.equals(currentImageUrl()) && imageCount() == 1);
     }
 }

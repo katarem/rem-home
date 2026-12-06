@@ -28,7 +28,7 @@ public class UploadAppIcon {
      */
     @Transactional
     public App upload(AppId id, byte[] content) {
-        var app = apps.findById(id).orElseThrow(() -> new AppNotFoundException(id));
+        var app = apps.findByIdForUpdate(id).orElseThrow(() -> new AppNotFoundException(id));
         var image = images.save(Image.create(content, Image.MAX_ICON_BYTES));
         var previousImage = app.useUploadedIcon(image.id(), Instant.now());
         var saved = apps.save(app);

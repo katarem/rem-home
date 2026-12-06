@@ -29,6 +29,11 @@ class JpaAppRepository implements AppRepository {
     }
 
     @Override
+    public Optional<App> findByIdForUpdate(AppId id) {
+        return apps.lockById(id.value()).flatMap(apps::findWithGroupsById).map(AppEntityMapper::toDomain);
+    }
+
+    @Override
     public App save(App app) {
         var entity = apps.findWithGroupsById(app.id().value())
                 .orElseGet(() -> new AppEntity(app.id().value()));

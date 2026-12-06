@@ -288,4 +288,121 @@ class AppTest {
             assertThat(app.icon().imageId()).isEqualTo(uploaded);
         }
     }
+
+    @Nested
+    class IconSources {
+
+        private static AppDetails withUrl(AppDetails details, String url) {
+            return new AppDetails(
+                    details.name(),
+                    new AppUrl(url),
+                    details.description(),
+                    details.requiredGroups(),
+                    details.sortOrder(),
+                    details.openInNewTab());
+        }
+
+        @Test
+        void should_discover_auto_icons_from_app_page_with_dashboard_icon_named_after_app() {
+            // given
+            var app = App.create(details("Home Assistant"), IconMode.AUTO, null);
+
+            // when
+            var source = app.iconSource();
+
+            // then
+            assertThat(source)
+                    .contains(
+                            new IconSource.AppPage(new AppUrl("https://home-assistant.example.com"), "home-assistant"));
+        }
+
+        @Test
+        void should_map_other_modes_to_their_source_and_uploads_to_none() {
+            // given
+            var dashboard = App.create(details("Jellyfin"), IconMode.DASHBOARD_ICON, "jellyfin");
+            var url = App.create(details("Jellyfin"), IconMode.URL, "https://cdn.example.com/jellyfin.png");
+            var uploaded = new App(AppId.generate(), details("Jellyfin"), AppIcon.uploaded(ImageId.generate(), NOW));
+
+            // when / then
+            assertThat(dashboard.iconSource()).contains(new IconSource.DashboardIcon("jellyfin"));
+            assertThat(url.iconSource()).contains(new IconSource.ImageUrl("https://cdn.example.com/jellyfin.png"));
+            assertThat(uploaded.iconSource()).isEmpty();
+        }
+
+        @Test
+        void should_derive_dashboard_icon_names_from_app_names() {
+            assertThat(App.dashboardIconNameFor("Home Assistant")).contains("home-assistant");
+            assertThat(App.dashboardIconNameFor("  qBittorrent  ")).contains("qbittorrent");
+            assertThat(App.dashboardIconNameFor("Pi-hole (DNS)")).contains("pi-hole-dns");
+            assertThat(App.dashboardIconNameFor("Médiathèque")).contains("mediatheque");
+            assertThat(App.dashboardIconNameFor("a".repeat(99) + " b")).contains("a".repeat(99));
+            assertThat(App.dashboardIconNameFor("日本")).isEmpty();
+        }
+
+        @Test
+        void should_report_source_change_when_url_of_auto_icon_changes() {
+            // given
+            var app = App.create(details("Sonarr"), IconMode.AUTO, null);
+            var dashboard = App.create(details("Radarr"), IconMode.DASHBOARD_ICON, "radarr");
+
+            // when
+            var autoChanged = app.update(withUrl(details("Sonarr"), "http://sonarr:8989"), IconMode.AUTO, null);
+            var dashboardChanged = dashboard.update(
+                    withUrl(details("Radarr"), "http://radarr:7878"), IconMode.DASHBOARD_ICON, "radarr");
+
+            // then
+            assertThat(autoChanged).isTrue();
+            assertThat(dashboardChanged).isFalse();
+        }
+
+        @Test
+        void should_use_fetched_icon_and_return_previous_image() {
+            // given
+            var previous = ImageId.generate();
+            var fetched = ImageId.generate();
+            var app = new App(
+                    AppId.generate(),
+                    details("Jellyfin"),
+                    new AppIcon(IconMode.DASHBOARD_ICON, "jellyfin", previous, NOW));
+            var later = NOW.plusSeconds(60);
+
+            // when
+            var replaced = app.useFetchedIcon(new IconSource.DashboardIcon("jellyfin"), fetched, later);
+
+            // then
+            assertThat(replaced).contains(previous);
+            assertThat(app.icon()).isEqualTo(new AppIcon(IconMode.DASHBOARD_ICON, "jellyfin", fetched, later));
+        }
+
+        @Test
+        void should_reject_fetched_icon_when_source_changed_meanwhile() {
+            // given
+            var app = App.create(details("Jellyfin"), IconMode.AUTO, null);
+            var requestedSource = app.iconSource().orElseThrow();
+            app.update(details("Jellyfin"), IconMode.DASHBOARD_ICON, "jellyfin");
+
+            // when / then
+            assertThat(app.isIconSource(requestedSource)).isFalse();
+            assertThat(app.isIconSource(new IconSource.DashboardIcon("jellyfin")))
+                    .isTrue();
+            assertThat(app.isIconSource(new IconSource.DashboardIcon("jellyseerr")))
+                    .isFalse();
+            assertThatThrownBy(() -> app.useFetchedIcon(requestedSource, ImageId.generate(), NOW))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(app.icon().imageId()).isNull();
+        }
+
+        @Test
+        void should_keep_auto_source_when_only_app_name_changes() {
+            // given
+            var app = App.create(details("Jellyfin"), IconMode.AUTO, null);
+            var requestedSource = app.iconSource().orElseThrow();
+
+            // when
+            app.update(withUrl(details("Jellyfin Media"), "https://jellyfin.example.com"), IconMode.AUTO, null);
+
+            // then
+            assertThat(app.isIconSource(requestedSource)).isTrue();
+        }
+    }
 }

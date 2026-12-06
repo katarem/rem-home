@@ -8,10 +8,12 @@ import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ContextConfiguration;
 
 /**
  * Full application in forward-auth (header) mode with MockMvc. Every test class using it shares one cached context.
- * MockMvc requests come from 127.0.0.1, which is a trusted proxy by default.
+ * MockMvc requests come from 127.0.0.1, which is a trusted proxy by default. Icons are downloaded from the
+ * {@link IconServerMock}.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
@@ -23,6 +25,7 @@ import org.springframework.context.annotation.Import;
             "rem-home.account-url=" + HeaderModeIntegrationTest.ACCOUNT_URL,
             "rem-home.admin-group=" + HeaderModeIntegrationTest.ADMIN_GROUP
         })
+@ContextConfiguration(initializers = IconServerMock.Initializer.class)
 @AutoConfigureMockMvc
 @Import({PostgresTestcontainersConfiguration.class, DatabaseCleaner.class})
 public @interface HeaderModeIntegrationTest {

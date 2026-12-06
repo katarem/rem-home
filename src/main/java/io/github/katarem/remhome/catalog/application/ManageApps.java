@@ -48,7 +48,7 @@ public class ManageApps {
 
     @Transactional
     public App update(AppId id, AppCommand command) {
-        var app = find(id);
+        var app = findForUpdate(id);
         var iconSourceChanged = app.update(command.toDetails(), command.iconMode(), command.iconRef());
         var saved = apps.save(app);
         if (iconSourceChanged) {
@@ -60,7 +60,7 @@ public class ManageApps {
     /** Deletes the app and its icon image. */
     @Transactional
     public void delete(AppId id) {
-        var app = find(id);
+        var app = findForUpdate(id);
         apps.delete(id);
         var iconImage = app.icon().imageId();
         if (iconImage != null) {
@@ -84,5 +84,9 @@ public class ManageApps {
 
     private App find(AppId id) {
         return apps.findById(id).orElseThrow(() -> new AppNotFoundException(id));
+    }
+
+    private App findForUpdate(AppId id) {
+        return apps.findByIdForUpdate(id).orElseThrow(() -> new AppNotFoundException(id));
     }
 }

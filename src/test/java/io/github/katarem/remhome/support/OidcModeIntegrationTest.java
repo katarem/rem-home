@@ -27,7 +27,7 @@ import org.springframework.test.context.ContextConfiguration;
             "rem-home.admin-group=" + OidcModeIntegrationTest.ADMIN_GROUP,
             "rem-home.logout-url=" + OidcModeIntegrationTest.LOGOUT_URL
         })
-@ContextConfiguration(initializers = OidcProviderMock.Initializer.class)
+@ContextConfiguration(initializers = {OidcProviderMock.Initializer.class, IconServerMock.Initializer.class})
 @AutoConfigureMockMvc
 @Import({PostgresTestcontainersConfiguration.class, DatabaseCleaner.class})
 public @interface OidcModeIntegrationTest {

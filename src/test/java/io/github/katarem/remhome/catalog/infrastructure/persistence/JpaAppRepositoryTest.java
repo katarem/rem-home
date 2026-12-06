@@ -157,4 +157,20 @@ class JpaAppRepositoryTest {
     void should_return_empty_when_app_does_not_exist() {
         assertThat(repository.findById(AppId.generate())).isEmpty();
     }
+
+    @Test
+    void should_load_app_with_groups_when_locking_it_for_update() {
+        // given
+        var app = repository.save(app("Jellyfin", 0, "media", "family"));
+
+        // when
+        var locked = repository.findByIdForUpdate(app.id());
+
+        // then
+        assertThat(locked).hasValueSatisfying(found -> {
+            assertThat(found.details()).isEqualTo(app.details());
+            assertThat(found.icon()).isEqualTo(app.icon());
+        });
+        assertThat(repository.findByIdForUpdate(AppId.generate())).isEmpty();
+    }
 }
