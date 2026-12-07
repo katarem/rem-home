@@ -48,10 +48,9 @@ export function UserMenu({ user }: UserMenuProps) {
             type="button"
             aria-label={t('session.menuLabel')}
             title={t('session.signedInAs', { name: user.displayName })}
-            disabled={isLoggingOut}
             className={cn(
               PILL_CLASSES,
-              'inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-colors outline-none hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
+              'inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-colors outline-none hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/50',
             )}
           >
             {initials === '' ? (
@@ -96,7 +95,8 @@ export function UserMenu({ user }: UserMenuProps) {
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={logout}>
+          {/* Only the item is disabled while logging out: the avatar keeps the focus the closing menu returns. */}
+          <DropdownMenuItem disabled={isLoggingOut} onSelect={logout}>
             <LogOut aria-hidden="true" />
             {t('actions.logout')}
           </DropdownMenuItem>

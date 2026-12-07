@@ -114,10 +114,9 @@ describe('UserMenu', () => {
     expect(csrfHeader).toBe('csrf-123');
     // The browser is leaving the app: the pending state stays meanwhile.
     expect(screen.getByRole('status')).toHaveTextContent('Logging out…');
-    expect(trigger()).toBeDisabled();
   });
 
-  it('shows the progress and disables the menu while logging out', async () => {
+  it('shows the progress, keeps the focus on the avatar and disables logout while logging out', async () => {
     stubLocationAssign();
     server.use(
       http.post('*/logout', async () => {
@@ -130,8 +129,15 @@ describe('UserMenu', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Log out' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Logging out…');
-    expect(trigger()).toBeDisabled();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('alerts and stays on the page when logout fails', async () => {
@@ -144,8 +150,11 @@ describe('UserMenu', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You could not be logged out. Please try again.',
     );
-    expect(trigger()).toBeEnabled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(trigger());
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
     expect(assign).not.toHaveBeenCalled();
   });
 
