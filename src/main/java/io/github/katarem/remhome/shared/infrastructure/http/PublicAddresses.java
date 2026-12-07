@@ -1,4 +1,4 @@
-package io.github.katarem.remhome.catalog.infrastructure.icon;
+package io.github.katarem.remhome.shared.infrastructure.http;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -11,11 +11,11 @@ import java.util.Arrays;
  * unique local, carrier-grade NAT, unspecified and multicast, also when embedded in NAT64 or 6to4 addresses), which a third-party web page must not make rem-home
  * contact.
  */
-final class PublicAddresses {
+public final class PublicAddresses {
 
     private PublicAddresses() {}
 
-    static boolean isPublic(InetAddress address) {
+    public static boolean isPublic(InetAddress address) {
         if (address.isLoopbackAddress()
                 || address.isAnyLocalAddress()
                 || address.isLinkLocalAddress()

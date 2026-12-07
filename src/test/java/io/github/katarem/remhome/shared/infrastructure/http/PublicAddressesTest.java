@@ -1,4 +1,4 @@
-package io.github.katarem.remhome.catalog.infrastructure.icon;
+package io.github.katarem.remhome.shared.infrastructure.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
