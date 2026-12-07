@@ -41,7 +41,7 @@ class RemHomeApplicationIT {
                 .single();
 
         // then
-        assertThat(appliedVersions).containsExactly("1", "2");
+        assertThat(appliedVersions).containsExactly("1", "2", "3");
         assertThat(settingsRows).isEqualTo(1L);
     }
 

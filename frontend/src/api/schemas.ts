@@ -23,6 +23,7 @@ export const meResponseSchema = z.object({
   groups: z.array(z.string()),
   admin: z.boolean(),
   accountUrl: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
 }) satisfies z.ZodType<Schemas['MeResponse']>;
 
 const homeAppResponseSchema = z.object({

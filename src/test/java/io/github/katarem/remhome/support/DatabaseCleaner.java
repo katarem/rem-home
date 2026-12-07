@@ -25,6 +25,7 @@ public class DatabaseCleaner {
                         """).update();
         jdbcClient.sql("delete from app_required_groups").update();
         jdbcClient.sql("delete from apps").update();
+        jdbcClient.sql("delete from user_avatars").update();
         jdbcClient.sql("delete from images").update();
     }
 }

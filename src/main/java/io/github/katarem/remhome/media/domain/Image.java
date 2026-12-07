@@ -7,7 +7,7 @@ import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * An immutable stored image (app icon or wallpaper). Replacing an image always creates a new one with a new id, so
+ * An immutable stored image (app icon, wallpaper, favicon or user avatar). Replacing an image always creates a new one with a new id, so
  * clients can cache images forever.
  *
  * @param sha256 hex SHA-256 of the content, used as HTTP entity tag
@@ -16,6 +16,8 @@ public record Image(ImageId id, ImageContentType contentType, byte[] content, St
 
     public static final long MAX_ICON_BYTES = 1024L * 1024;
     public static final long MAX_WALLPAPER_BYTES = 10L * 1024 * 1024;
+    /** Avatars are shown at 40 px: 1 MB is ample for a profile picture. */
+    public static final long MAX_AVATAR_BYTES = 1024L * 1024;
 
     public Image {
         Objects.requireNonNull(id, "image id must not be null");

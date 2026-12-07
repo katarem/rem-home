@@ -8,6 +8,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class OidcIdentityMapperTest {
 
@@ -88,5 +90,46 @@ class OidcIdentityMapperTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> mapper.toCurrentUser(Map.of("name", "Alice")))
                 .withMessageContaining("preferred_username");
+    }
+
+    @Test
+    void should_read_picture_url_when_claim_is_an_absolute_http_url() {
+        // given
+        var claims = Map.<String, Object>of("sub", "8d3e", "picture", " https://auth.example.com/avatars/alice.png ");
+
+        // when
+        var pictureUrl = mapper.pictureUrl(claims);
+
+        // then
+        assertThat(pictureUrl).contains("https://auth.example.com/avatars/alice.png");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "",
+                "  ",
+                "/avatars/alice.png",
+                "ftp://auth.example.com/alice.png",
+                "javascript:alert(1)",
+                "https://alice:secret@auth.example.com/alice.png",
+                "not a url"
+            })
+    void should_ignore_picture_claim_when_it_is_not_a_valid_http_url(String picture) {
+        assertThat(mapper.pictureUrl(Map.of("sub", "8d3e", "picture", picture))).isEmpty();
+    }
+
+    @Test
+    void should_ignore_picture_claim_when_it_is_missing_or_not_a_string() {
+        assertThat(mapper.pictureUrl(Map.of("sub", "8d3e"))).isEmpty();
+        assertThat(mapper.pictureUrl(Map.of("sub", "8d3e", "picture", List.of("https://a.example.com/a.png"))))
+                .isEmpty();
+    }
+
+    @Test
+    void should_ignore_picture_url_longer_than_2048_characters() {
+        var picture = "https://auth.example.com/" + "a".repeat(2048);
+
+        assertThat(mapper.pictureUrl(Map.of("sub", "8d3e", "picture", picture))).isEmpty();
     }
 }

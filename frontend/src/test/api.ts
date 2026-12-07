@@ -25,6 +25,7 @@ export const alice: MeResponse = {
   groups: ['jellyfin_user'],
   admin: false,
   accountUrl: null,
+  avatarUrl: null,
 };
 
 export const bob: MeResponse = {
@@ -34,6 +35,7 @@ export const bob: MeResponse = {
   groups: ['rem_home_admin'],
   admin: true,
   accountUrl: 'https://auth.example.com/settings',
+  avatarUrl: null,
 };
 
 export function aHomeApp(overrides: Partial<HomeAppResponse> = {}): HomeAppResponse {

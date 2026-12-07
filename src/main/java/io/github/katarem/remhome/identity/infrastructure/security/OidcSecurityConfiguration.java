@@ -2,6 +2,7 @@ package io.github.katarem.remhome.identity.infrastructure.security;
 
 import io.github.katarem.remhome.identity.infrastructure.config.RemHomeProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
@@ -39,10 +40,10 @@ class OidcSecurityConfiguration {
     }
 
     @Bean
-    RemHomeOidcUserService remHomeOidcUserService(RemHomeProperties properties) {
+    RemHomeOidcUserService remHomeOidcUserService(RemHomeProperties properties, ApplicationEventPublisher events) {
         var oidc = properties.auth().oidc();
         return new RemHomeOidcUserService(
-                new OidcIdentityMapper(oidc.usernameClaim(), oidc.groupsClaim()), properties.adminGroupName());
+                new OidcIdentityMapper(oidc.usernameClaim(), oidc.groupsClaim()), properties.adminGroupName(), events);
     }
 
     @Bean
