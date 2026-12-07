@@ -3,6 +3,7 @@ package io.github.katarem.remhome.web;
 import static io.github.katarem.remhome.support.ResponseBodies.bodyOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.katarem.remhome.support.DatabaseCleaner;
 import io.github.katarem.remhome.support.HeaderIdentity;
 import io.github.katarem.remhome.support.HeaderModeIntegrationTest;
 import io.github.katarem.remhome.support.PostgresTestcontainersConfiguration;
@@ -11,6 +12,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +69,33 @@ class SpaServingIT {
             var html = bodyOf(response);
             assertThat(html).contains("<base href=\"/\" />").doesNotContain(SpaController.BASE_PATH_PLACEHOLDER);
             assertThat(html).contains("<div id=\"root\"></div>");
+        }
+
+        @Test
+        void should_link_favicon_and_load_theme_script_before_app_when_index_is_served() {
+            // when
+            var html = bodyOf(page("/"));
+
+            // then
+            assertThat(html)
+                    .contains("<link rel=\"icon\" href=\"favicon\"")
+                    .doesNotContainPattern("<(script|link)[^>]*vite-ignore");
+            assertThat(html).containsPattern("<script src=\"theme\\.js\"\\s*></script>");
+            assertThat(html.indexOf("src=\"theme.js\"")).isLessThan(html.indexOf("type=\"module\""));
+        }
+
+        @Test
+        void should_revalidate_theme_script_on_every_load() {
+            // when
+            var response = mockMvc.get()
+                    .uri("/theme.js")
+                    .with(HeaderIdentity.user("alice"))
+                    .exchange();
+
+            // then
+            assertThat(response).hasStatusOk();
+            assertThat(response).hasContentTypeCompatibleWith("text/javascript");
+            assertThat(response).headers().hasValue(HttpHeaders.CACHE_CONTROL, "no-cache");
         }
 
         @Test
@@ -149,13 +178,21 @@ class SpaServingIT {
                 "rem-home.auth.mode=header",
                 "rem-home.logout-url=" + HeaderModeIntegrationTest.LOGOUT_URL
             })
-    @Import(PostgresTestcontainersConfiguration.class)
+    @Import({PostgresTestcontainersConfiguration.class, DatabaseCleaner.class})
     class UnderSubPath {
 
         private final HttpClient httpClient = HttpClient.newHttpClient();
 
         @LocalServerPort
         private int port;
+
+        @Autowired
+        private DatabaseCleaner databaseCleaner;
+
+        @BeforeEach
+        void cleanDatabase() {
+            databaseCleaner.clean();
+        }
 
         private HttpResponse<String> get(String path) throws IOException, InterruptedException {
             return get(path, MediaType.TEXT_HTML_VALUE);
@@ -191,6 +228,20 @@ class SpaServingIT {
             assertThat(asset.headers().firstValue(HttpHeaders.CACHE_CONTROL)).contains("max-age=31536000, immutable");
             assertThat(me.statusCode()).isEqualTo(200);
             assertThat(outsideSubPath.statusCode()).isEqualTo(404);
+        }
+
+        @Test
+        void should_serve_theme_script_and_favicon_under_sub_path() throws Exception {
+            // when
+            var themeScript = get("/home/theme.js", "*/*");
+            var favicon = get("/home/favicon", "image/*");
+
+            // then
+            assertThat(themeScript.statusCode()).isEqualTo(200);
+            assertThat(themeScript.headers().firstValue(HttpHeaders.CACHE_CONTROL))
+                    .contains("no-cache");
+            // No favicon is configured: the endpoint is reached under the sub-path and answers 404.
+            assertThat(favicon.statusCode()).isEqualTo(404);
         }
     }
 }

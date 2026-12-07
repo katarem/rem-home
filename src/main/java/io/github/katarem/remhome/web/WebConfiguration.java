@@ -8,7 +8,10 @@ import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Serves the SPA: content-hashed build assets are cached for a year, {@code index.html} is revalidated. */
+/**
+ * Serves the SPA: content-hashed build assets are cached for a year; {@code index.html} and {@code theme.js}, whose
+ * names never change, are revalidated on every load.
+ */
 @Configuration(proxyBeanMethods = false)
 class WebConfiguration implements WebMvcConfigurer {
 
@@ -26,5 +29,9 @@ class WebConfiguration implements WebMvcConfigurer {
         registry.addResourceHandler("/assets/**")
                 .addResourceLocations(SpaResources.ASSETS_LOCATION)
                 .setCacheControl(IMMUTABLE_ASSETS);
+        // Blocking script that applies the light/dark class before the first paint (see frontend/index.html).
+        registry.addResourceHandler("/" + SpaResources.THEME_SCRIPT)
+                .addResourceLocations(SpaResources.STATIC_LOCATION)
+                .setCacheControl(CacheControl.noCache());
     }
 }
