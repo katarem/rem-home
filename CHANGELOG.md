@@ -3,6 +3,19 @@
 All notable changes to this project are documented in this file.
 It is generated automatically from the commit history by [git-cliff](https://git-cliff.org); do not edit it by hand.
 
+## [0.2.0](https://github.com/katarem/rem-home/releases/tag/v0.2.0) - 2026-12-07
+
+### Features
+
+- **settings:** Configure the favicon from the admin panel ([f25993a](https://github.com/katarem/rem-home/commit/f25993a9a2878b188290d63d9efb1acad56ea426))
+- **web:** Add avatar user menu with theme and language preferences ([09ac56a](https://github.com/katarem/rem-home/commit/09ac56acd5800b2fcad7d135d7831f3f40ad8ebd))
+
+### Bug Fixes
+
+- **web:** Revalidate theme.js on every load and guard the packaged index ([0c2a342](https://github.com/katarem/rem-home/commit/0c2a342aa8dd94aa12ab4287aad60c252013aec8))
+- **i18n:** Name the preferences "Configuración" in Spanish ([30a497a](https://github.com/katarem/rem-home/commit/30a497a00885832a89e4e18532d1bbb75ae97216))
+- **web:** Keep the avatar focusable while logging out ([73cfcd8](https://github.com/katarem/rem-home/commit/73cfcd8f1cdbc6d8416bac37efabb9b08b0fee58))
+
 ## [0.1.0](https://github.com/katarem/rem-home/releases/tag/v0.1.0) - 2026-12-06
 
 ### Features
