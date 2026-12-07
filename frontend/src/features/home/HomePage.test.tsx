@@ -3,7 +3,16 @@ import { delay, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { i18n } from '@/i18n';
-import { aHomeApp, alice, bob, getHome, getMe, problem, type HomeResponse } from '@/test/api';
+import {
+  aHomeApp,
+  alice,
+  bob,
+  getHome,
+  getMe,
+  listApps,
+  problem,
+  type HomeResponse,
+} from '@/test/api';
 import { renderRoute } from '@/test/render';
 import { server } from '@/test/server';
 
@@ -62,27 +71,48 @@ describe('HomePage', () => {
     expect(container.firstElementChild?.getAttribute('style')).toBeNull();
   });
 
-  it('shows the user menu with logout, and the administration link only to administrators', async () => {
+  it('shows the avatar menu with logout, without administration or account for a regular user', async () => {
     server.use(getMe(alice), getHome(home));
-    renderRoute('/');
+    const { user } = renderRoute('/');
 
-    expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+    const avatar = await screen.findByRole('button', { name: 'User menu' });
+    expect(within(screen.getByRole('banner')).getByText('A')).toBeInTheDocument();
+    await user.click(avatar);
+
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'Administration' }),
+    ).not.toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: 'Account' })).not.toBeInTheDocument();
   });
 
-  it('shows the administration and account links to an administrator with an account page', async () => {
+  it('shows the administration and account items to an administrator with an account page', async () => {
     server.use(getMe(bob), getHome(home));
-    renderRoute('/');
+    const { user } = renderRoute('/');
 
-    expect(await screen.findByRole('link', { name: 'Administration' })).toHaveAttribute(
+    await user.click(await screen.findByRole('button', { name: 'User menu' }));
+
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Administration' })).toHaveAttribute(
       'href',
       '/admin',
     );
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
+    expect(within(menu).getByRole('menuitem', { name: 'Account' })).toHaveAttribute(
       'href',
       'https://auth.example.com/settings',
     );
+  });
+
+  it('goes to the administration area from the menu', async () => {
+    server.use(getMe(bob), getHome(home), listApps([]));
+    const { user, router } = renderRoute('/');
+
+    await user.click(await screen.findByRole('button', { name: 'User menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Administration' }));
+
+    expect(await screen.findByRole('heading', { name: 'Applications' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/admin/apps');
   });
 
   it('shows a loading state while the apps are being fetched', async () => {
@@ -146,7 +176,7 @@ describe('HomePage', () => {
     renderRoute('/');
 
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('¡Hola, Alice!');
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menú de usuario' })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Jellyfin (se abre en una pestaña nueva)' }),
     ).toBeInTheDocument();

@@ -24,6 +24,23 @@
     "loggingOut": "Cerrando sesión…",
     "logoutFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
   },
+  "preferences": {
+    "menuItem": "Ajustes",
+    "title": "Ajustes",
+    "description": "Se guardan en este navegador.",
+    "theme": {
+      "label": "Tema",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "language": {
+      "label": "Idioma",
+      "system": "Sistema",
+      "en": "English",
+      "es": "Español"
+    }
+  },
   "upload": {
     "fileRequired": "Elige un fichero primero.",
     "uploading": "Subiendo…",
