@@ -187,9 +187,9 @@ variable when a required value is missing or invalid.
 | `REM_HOME_AUTH_OIDC_CLIENT_ID` | *(empty)* | OIDC client id. **Required in `oidc` mode.** |
 | `REM_HOME_AUTH_OIDC_CLIENT_SECRET` | *(empty)* | OIDC client secret (sent with `client_secret_basic`). **Required in `oidc` mode.** Pass it from a `.env` file or a Docker secret; it is never logged. |
 | `REM_HOME_AUTH_OIDC_SCOPES` | `openid,profile,email,groups` | Comma-separated scopes requested at login. Must include `openid`. |
-| `REM_HOME_AVATAR_ALLOWED_HOSTS` | *(empty)* | OIDC mode: comma-separated extra host names or IP addresses (no scheme, port or wildcards; any port is allowed) rem-home may download user pictures from. The identity provider's own origin and hosts with only public addresses are always allowed; list internal hosts here. See [User picture (avatar)](#user-picture-avatar). |
 | `REM_HOME_AUTH_OIDC_GROUPS_CLAIM` | `groups` | Claim (ID token or UserInfo) with the user's groups: a JSON array of strings or a comma-separated string. |
 | `REM_HOME_AUTH_OIDC_USERNAME_CLAIM` | `preferred_username` | Claim used as the username; falls back to `sub`. |
+| `REM_HOME_AVATAR_ALLOWED_HOSTS` | *(empty)* | OIDC mode: comma-separated extra host names or IP addresses (no scheme, port or wildcards; any port is allowed) rem-home may download user pictures from. The identity provider's own origin and hosts with only public addresses are always allowed; list internal hosts here. See [User picture (avatar)](#user-picture-avatar). |
 | `REM_HOME_AUTH_HEADER_USER` | `Remote-User` | Header with the username (`header` mode). Requests without it get `401`. |
 | `REM_HOME_AUTH_HEADER_GROUPS` | `Remote-Groups` | Header with the user's groups (`header` mode). |
 | `REM_HOME_AUTH_HEADER_NAME` | `Remote-Name` | Header with the display name (`header` mode). |
@@ -302,8 +302,9 @@ optionally with `?rd=` to come back to rem-home afterwards. If your provider sup
 In OIDC mode the avatar of the user menu shows the user's picture: the standard `picture` claim of the `profile`
 scope (requested by default), which Authelia returns from its UserInfo endpoint. The claim is a **URL**: after each
 login rem-home downloads the image in the background (the login never waits for it), stores it and serves it itself,
-so browsers never contact the picture host. Users without a picture, or whose picture cannot be downloaded, see their
-initials.
+so browsers never contact the picture host. The picture shows from the next page load after the download (right after
+the first login the initials may still show). Users without a picture, or whose picture cannot be downloaded, see
+their initials.
 
 Give each user a picture URL in Authelia:
 
@@ -589,8 +590,9 @@ Use it after installing or upgrading, or to validate a change. Prepare two Authe
 
 - [ ] The authorization request to Authelia contains `code_challenge_method=S256` and the `groups` scope.
 - [ ] `GET /api/me` as `alice` returns `"groups":["jellyfin_user"]` and `"admin":false`.
-- [ ] With a `picture` URL for `alice` in Authelia, her avatar shows the picture a few seconds after logging in and
-      `GET /api/me` returns an `avatarUrl` (`api/images/…`); without it, the avatar shows her initials.
+- [ ] With a `picture` URL for `alice` in Authelia, `GET /api/me` returns an `avatarUrl` (`api/images/…`) a few
+      seconds after logging in, and her avatar shows the picture after a page reload; without it, the avatar shows her
+      initials.
 
 **Forward-auth mode**
 

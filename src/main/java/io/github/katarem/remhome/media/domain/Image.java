@@ -7,8 +7,8 @@ import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * An immutable stored image (app icon, wallpaper, favicon or user avatar). Replacing an image always creates a new one with a new id, so
- * clients can cache images forever.
+ * An immutable stored image (app icon, wallpaper, favicon or user avatar). Replacing an image always creates a new one
+ * with a new id, so clients can cache images forever.
  *
  * @param sha256 hex SHA-256 of the content, used as HTTP entity tag
  */

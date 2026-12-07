@@ -59,7 +59,7 @@ public class RefreshUserAvatar {
         var current = transactions.execute(status -> avatars.findByUsername(username));
         var currentAvatar = current == null ? null : current.orElse(null);
         switch (UserAvatar.refreshFor(currentAvatar, pictureUrl, startedAt, maxAge)) {
-            case KEEP -> log.debug("Avatar of user {} is up to date", username);
+            case KEEP -> log.debug("Avatar is up to date");
             case REMOVE -> transactions.executeWithoutResult(status -> remove(username));
             case FETCH -> fetchAndStore(username, pictureUrl, startedAt);
         }
@@ -68,7 +68,7 @@ public class RefreshUserAvatar {
     private void fetchAndStore(String username, String pictureUrl, Instant startedAt) {
         var image = pictureFetcher.fetch(pictureUrl);
         if (image.isEmpty()) {
-            log.debug("No picture could be obtained for user {}; keeping the current avatar", username);
+            log.debug("No picture could be obtained; keeping the current avatar");
             return;
         }
         transactions.executeWithoutResult(status -> store(username, pictureUrl, image.get(), startedAt));
@@ -79,7 +79,7 @@ public class RefreshUserAvatar {
         if (current.isPresent()
                 && current.get().isFrom(pictureUrl)
                 && current.get().wasFetchedAfter(startedAt)) {
-            log.debug("Fetched picture of user {} discarded: a concurrent refresh already stored it", username);
+            log.debug("Fetched picture discarded: a concurrent refresh already stored it");
             return;
         }
         var fetchedAt = clock.instant();
@@ -100,7 +100,7 @@ public class RefreshUserAvatar {
         // The avatar references its image: delete the avatar first.
         avatars.delete(username);
         images.delete(current.get().imageId());
-        log.debug("Avatar of user {} removed: the identity provider no longer sends a picture", username);
+        log.debug("Avatar removed: the identity provider no longer sends a picture");
     }
 
     private boolean hasContentOf(UserAvatar avatar, Image image) {

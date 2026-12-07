@@ -29,7 +29,7 @@ class UserAvatarRefreshListener {
             refreshUserAvatar.refresh(event.username(), event.pictureUrl());
         } catch (DataIntegrityViolationException concurrentFirstAvatar) {
             // Two sign-ins stored the first avatar of the user at once: the other one won, nothing to do.
-            log.debug("Avatar of user {} stored by a concurrent sign-in", event.username());
+            log.debug("Avatar stored by a concurrent sign-in");
         }
     }
 }
