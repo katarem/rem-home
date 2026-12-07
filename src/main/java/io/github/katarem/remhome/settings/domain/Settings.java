@@ -11,8 +11,12 @@ import org.jspecify.annotations.Nullable;
  * @param welcomeMessage plain text shown above the apps ({@code {name}} is replaced by the user's name); empty means
  *     the localized default greeting
  * @param wallpaper background image, {@code null} for none
+ * @param favicon icon shown in the browser tab on every page, {@code null} for none
  */
-public record Settings(String welcomeMessage, @Nullable ImageId wallpaper) {
+public record Settings(
+        String welcomeMessage,
+        @Nullable ImageId wallpaper,
+        @Nullable ImageId favicon) {
 
     public static final int MAX_WELCOME_MESSAGE_LENGTH = 500;
 
@@ -25,15 +29,15 @@ public record Settings(String welcomeMessage, @Nullable ImageId wallpaper) {
     }
 
     public static Settings defaults() {
-        return new Settings("", null);
+        return new Settings("", null, null);
     }
 
     public Settings withWelcomeMessage(String newWelcomeMessage) {
-        return new Settings(newWelcomeMessage, wallpaper);
+        return new Settings(newWelcomeMessage, wallpaper, favicon);
     }
 
     public Settings withWallpaper(@Nullable ImageId newWallpaper) {
-        return new Settings(welcomeMessage, newWallpaper);
+        return new Settings(welcomeMessage, newWallpaper, favicon);
     }
 
     public Optional<ImageId> wallpaperId() {
@@ -42,5 +46,17 @@ public record Settings(String welcomeMessage, @Nullable ImageId wallpaper) {
 
     public Settings withoutWallpaper() {
         return withWallpaper(null);
+    }
+
+    public Settings withFavicon(@Nullable ImageId newFavicon) {
+        return new Settings(welcomeMessage, wallpaper, newFavicon);
+    }
+
+    public Optional<ImageId> faviconId() {
+        return Optional.ofNullable(favicon);
+    }
+
+    public Settings withoutFavicon() {
+        return withFavicon(null);
     }
 }

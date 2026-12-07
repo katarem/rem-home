@@ -3,6 +3,8 @@ package io.github.katarem.remhome.settings.infrastructure.persistence;
 import io.github.katarem.remhome.media.domain.ImageId;
 import io.github.katarem.remhome.settings.domain.Settings;
 import io.github.katarem.remhome.settings.domain.SettingsRepository;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -29,8 +31,8 @@ class JpaSettingsRepository implements SettingsRepository {
     public Settings save(Settings newSettings) {
         var entity = entity();
         entity.welcomeMessage = newSettings.welcomeMessage();
-        entity.wallpaperImageId =
-                newSettings.wallpaper() == null ? null : newSettings.wallpaper().value();
+        entity.wallpaperImageId = uuidOf(newSettings.wallpaper());
+        entity.faviconImageId = uuidOf(newSettings.favicon());
         return toDomain(settings.saveAndFlush(entity));
     }
 
@@ -44,6 +46,14 @@ class JpaSettingsRepository implements SettingsRepository {
 
     private static Settings toDomain(SettingsEntity entity) {
         return new Settings(
-                entity.welcomeMessage, entity.wallpaperImageId == null ? null : new ImageId(entity.wallpaperImageId));
+                entity.welcomeMessage, imageIdOf(entity.wallpaperImageId), imageIdOf(entity.faviconImageId));
+    }
+
+    private static @Nullable UUID uuidOf(@Nullable ImageId id) {
+        return id == null ? null : id.value();
+    }
+
+    private static @Nullable ImageId imageIdOf(@Nullable UUID id) {
+        return id == null ? null : new ImageId(id);
     }
 }

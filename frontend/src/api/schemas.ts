@@ -63,4 +63,5 @@ export const adminAppListResponseSchema = z.array(adminAppResponseSchema);
 export const settingsResponseSchema = z.object({
   welcomeMessage: z.string(),
   wallpaperUrl: z.string().nullable(),
+  faviconUrl: z.string().nullable(),
 }) satisfies z.ZodType<Schemas['SettingsResponse']>;

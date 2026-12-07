@@ -120,6 +120,21 @@
         "tooLarge": "La imagen ocupa más de 10 MB."
       }
     },
+    "favicon": {
+      "title": "Favicon",
+      "description": "Icono que se muestra en la pestaña del navegador en todas las páginas de rem-home.",
+      "none": "Sin favicon: los navegadores muestran su icono por defecto.",
+      "previewAlt": "Favicon actual",
+      "remove": "Quitar favicon",
+      "removed": "Favicon quitado.",
+      "upload": {
+        "label": "Subir una imagen para el favicon",
+        "hint": "PNG, JPEG, GIF, WebP, SVG o ICO, hasta 1 MB. Funcionan mejor las imágenes cuadradas; Safari ignora SVG.",
+        "submit": "Subir favicon",
+        "success": "Favicon subido.",
+        "tooLarge": "La imagen ocupa más de 1 MB."
+      }
+    },
     "title": "Ajustes",
     "error": "No se han podido cargar los ajustes."
   },

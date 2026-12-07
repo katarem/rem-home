@@ -3,22 +3,27 @@ import { useTranslation } from 'react-i18next';
 import { mutationActionState } from '@/api/mutationActionState';
 import { PageState } from '@/components/PageState';
 
+import { FaviconForm } from './FaviconForm';
 import {
   useAdminSettings,
+  useRemoveFavicon,
   useRemoveWallpaper,
   useUpdateWelcomeMessage,
+  useUploadFavicon,
   useUploadWallpaper,
 } from './useAdminSettings';
 import { WallpaperForm } from './WallpaperForm';
 import { WelcomeMessageForm } from './WelcomeMessageForm';
 
-/** Home page settings: welcome message and wallpaper. */
+/** Instance settings: welcome message, wallpaper and favicon. */
 export function SettingsPage() {
   const { t } = useTranslation('admin');
   const settings = useAdminSettings();
   const updateWelcomeMessage = useUpdateWelcomeMessage();
   const uploadWallpaper = useUploadWallpaper();
   const removeWallpaper = useRemoveWallpaper();
+  const uploadFavicon = useUploadFavicon();
+  const removeFavicon = useRemoveFavicon();
 
   function renderSettings() {
     if (settings.data !== undefined) {
@@ -42,6 +47,19 @@ export function SettingsPage() {
             onRemove={() => {
               uploadWallpaper.reset();
               removeWallpaper.mutate();
+            }}
+          />
+          <FaviconForm
+            faviconUrl={settings.data.faviconUrl}
+            uploadState={mutationActionState(uploadFavicon)}
+            removeState={mutationActionState(removeFavicon)}
+            onUpload={(file) => {
+              removeFavicon.reset();
+              uploadFavicon.mutate(file);
+            }}
+            onRemove={() => {
+              uploadFavicon.reset();
+              removeFavicon.mutate();
             }}
           />
         </>

@@ -37,6 +37,7 @@ export default defineConfig({
       '/logout': BACKEND_URL,
       '/oauth2': BACKEND_URL,
       '/login': BACKEND_URL,
+      '/favicon': BACKEND_URL,
     },
   },
   test: {

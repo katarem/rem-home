@@ -233,6 +233,9 @@
       },
       "SettingsResponse": {
         "properties": {
+          "faviconUrl": {
+            "type": [ "string", "null" ]
+          },
           "wallpaperUrl": {
             "type": [ "string", "null" ]
           },
@@ -240,7 +243,7 @@
             "type": "string"
           }
         },
-        "required": [ "wallpaperUrl", "welcomeMessage" ],
+        "required": [ "faviconUrl", "wallpaperUrl", "welcomeMessage" ],
         "type": "object"
       }
     }
@@ -554,6 +557,69 @@
             }
           },
           "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      }
+    },
+    "/api/admin/settings/favicon": {
+      "delete": {
+        "operationId": "deleteFavicon",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error described as an RFC 9457 problem detail"
+          }
+        },
+        "tags": [ "admin-settings-controller" ]
+      },
+      "put": {
+        "operationId": "uploadFavicon",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [ "file" ],
+                "type": "object"
+              }
+            }
+          }
         },
         "responses": {
           "200": {

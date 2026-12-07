@@ -18,11 +18,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Welcome message (at most 500 characters) and wallpaper (at most 10 MB), as shown on the home. */
+/**
+ * Welcome message (at most 500 characters) and wallpaper (at most 10 MB), as shown on the home, and favicon (at most
+ * 1 MB).
+ */
 @HeaderModeIntegrationTest
 class AdminSettingsApiIT {
 
-    private static final int TEN_MB = 10 * 1024 * 1024;
+    private static final int ONE_MB = 1024 * 1024;
+    private static final int TEN_MB = 10 * ONE_MB;
 
     @Autowired
     private MockMvcTester mockMvc;
@@ -58,6 +62,31 @@ class AdminSettingsApiIT {
                 .exchange();
     }
 
+    private MvcTestResult uploadFavicon(String fileName, byte[] content) {
+        return mockMvc.put()
+                .uri("/api/admin/settings/favicon")
+                .multipart()
+                .file(TestImages.file(fileName, content))
+                .with(HeaderIdentity.admin())
+                .with(csrf())
+                .exchange();
+    }
+
+    private MvcTestResult deleteFavicon() {
+        return mockMvc.delete()
+                .uri("/api/admin/settings/favicon")
+                .with(HeaderIdentity.admin())
+                .with(csrf())
+                .exchange();
+    }
+
+    private MvcTestResult settings() {
+        return mockMvc.get()
+                .uri("/api/admin/settings")
+                .with(HeaderIdentity.admin())
+                .exchange();
+    }
+
     private MvcTestResult home() {
         return mockMvc.get().uri("/api/home").with(HeaderIdentity.user("guest")).exchange();
     }
@@ -77,7 +106,7 @@ class AdminSettingsApiIT {
         // then
         assertThat(response).hasStatusOk();
         assertThat(response).bodyJson().isStrictlyEqualTo("""
-                {"welcomeMessage": "", "wallpaperUrl": null}
+                {"welcomeMessage": "", "wallpaperUrl": null, "faviconUrl": null}
                 """);
     }
 
@@ -194,5 +223,110 @@ class AdminSettingsApiIT {
 
         // then
         assertThat(home()).bodyJson().extractingPath("$.welcomeMessage").isEqualTo("Hello");
+    }
+
+    @Test
+    void should_set_favicon_and_serve_its_image() {
+        // when
+        var response = uploadFavicon("favicon.png", TestImages.PNG);
+
+        // then
+        assertThat(response).hasStatusOk();
+        String faviconUrl = JsonPath.read(bodyOf(response), "$.faviconUrl");
+        assertThat(faviconUrl).matches("api/images/[0-9a-f-]{36}");
+        assertThat(settings()).bodyJson().extractingPath("$.faviconUrl").isEqualTo(faviconUrl);
+        var image = mockMvc.get()
+                .uri("/" + faviconUrl)
+                .with(HeaderIdentity.user("guest"))
+                .exchange();
+        assertThat(image.getResponse().getContentAsByteArray()).isEqualTo(TestImages.PNG);
+    }
+
+    @Test
+    void should_accept_favicon_of_1_mb_and_reject_larger_ones_with_413() {
+        // when
+        var atLimit = uploadFavicon("favicon.png", TestImages.pngOfSize(ONE_MB));
+        var tooLarge = uploadFavicon("favicon.png", TestImages.pngOfSize(ONE_MB + 1));
+
+        // then
+        assertThat(atLimit).hasStatusOk();
+        assertThat(tooLarge).hasStatus(HttpStatus.CONTENT_TOO_LARGE);
+        assertThat(tooLarge).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void should_answer_415_when_favicon_is_not_an_image() {
+        // when
+        var response = uploadFavicon("favicon.txt", TestImages.TEXT);
+
+        // then
+        assertThat(response).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(response).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(imageCount()).isZero();
+    }
+
+    @Test
+    void should_delete_previous_favicon_when_it_is_replaced() {
+        // given
+        uploadFavicon("first.png", TestImages.PNG);
+
+        // when
+        var response = uploadFavicon("second.ico", TestImages.ICO);
+
+        // then
+        assertThat(response).hasStatusOk();
+        assertThat(imageCount()).isEqualTo(1);
+    }
+
+    @Test
+    void should_remove_favicon_and_its_image() {
+        // given
+        uploadFavicon("favicon.png", TestImages.PNG);
+
+        // when
+        var response = deleteFavicon();
+
+        // then
+        assertThat(response).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(settings()).bodyJson().extractingPath("$.faviconUrl").isNull();
+        assertThat(imageCount()).isZero();
+    }
+
+    @Test
+    void should_keep_wallpaper_and_welcome_message_when_favicon_changes() {
+        // given
+        updateSettings("{\"welcomeMessage\": \"Hello\"}");
+        String wallpaperUrl = JsonPath.read(bodyOf(uploadWallpaper("wallpaper.png", TestImages.PNG)), "$.wallpaperUrl");
+
+        // when
+        var uploaded = uploadFavicon("favicon.png", TestImages.GIF);
+        var removed = deleteFavicon();
+
+        // then
+        assertThat(uploaded).bodyJson().extractingPath("$.wallpaperUrl").isEqualTo(wallpaperUrl);
+        assertThat(removed).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(settings()).bodyJson().isStrictlyEqualTo("""
+                {"welcomeMessage": "Hello", "wallpaperUrl": "%s", "faviconUrl": null}
+                """.formatted(wallpaperUrl));
+        assertThat(imageCount()).isEqualTo(1);
+    }
+
+    @Test
+    void should_keep_favicon_when_wallpaper_changes() {
+        // given
+        String faviconUrl = JsonPath.read(bodyOf(uploadFavicon("favicon.png", TestImages.PNG)), "$.faviconUrl");
+
+        // when
+        var uploaded = uploadWallpaper("wallpaper.gif", TestImages.GIF);
+        mockMvc.delete()
+                .uri("/api/admin/settings/wallpaper")
+                .with(HeaderIdentity.admin())
+                .with(csrf())
+                .exchange();
+
+        // then
+        assertThat(uploaded).bodyJson().extractingPath("$.faviconUrl").isEqualTo(faviconUrl);
+        assertThat(settings()).bodyJson().extractingPath("$.faviconUrl").isEqualTo(faviconUrl);
+        assertThat(imageCount()).isEqualTo(1);
     }
 }

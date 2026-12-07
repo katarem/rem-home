@@ -25,6 +25,9 @@ class SettingsEntity {
     @Column(name = "wallpaper_image_id")
     @Nullable UUID wallpaperImageId;
 
+    @Column(name = "favicon_image_id")
+    @Nullable UUID faviconImageId;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
