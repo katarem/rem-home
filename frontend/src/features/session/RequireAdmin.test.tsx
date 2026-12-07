@@ -28,7 +28,10 @@ describe('RequireAdmin', () => {
   });
 
   it('lets administrators open the settings section', async () => {
-    server.use(getMe(bob), getSettings({ welcomeMessage: '', wallpaperUrl: null }));
+    server.use(
+      getMe(bob),
+      getSettings({ welcomeMessage: '', wallpaperUrl: null, faviconUrl: null }),
+    );
     renderRoute('/admin/settings');
 
     expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();

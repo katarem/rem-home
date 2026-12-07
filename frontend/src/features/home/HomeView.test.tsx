@@ -2,6 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { UserMenu } from '@/features/session/UserMenu';
+import { alice } from '@/test/api';
+import { renderWithProviders } from '@/test/render';
+
 import type { Home } from './homeTypes';
 import { HomeView } from './HomeView';
 
@@ -37,6 +41,21 @@ describe('HomeView', () => {
       'style',
       'background-image: url("api/images/0193a1b2-0000-7000-8000-0000000000ff");',
     );
+  });
+
+  it('keeps the avatar menu readable on top of a wallpaper', () => {
+    renderWithProviders(
+      <HomeView
+        content={{ status: 'ready', home }}
+        displayName="Alice"
+        userMenu={<UserMenu user={alice} />}
+      />,
+    );
+
+    const avatar = screen.getByRole('button', { name: 'User menu' });
+    expect(screen.getByRole('banner')).toContainElement(avatar);
+    // Its own background and text colour instead of the white text used over the wallpaper.
+    expect(avatar).toHaveClass('bg-background/80', 'text-foreground');
   });
 
   it('uses the default background when there is no wallpaper', () => {

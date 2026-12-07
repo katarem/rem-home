@@ -2,6 +2,7 @@ import i18next, { type i18n as I18n } from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 
+import { LANGUAGE_STORAGE_KEY } from './features/preferences/language';
 import {
   defaultNamespace,
   fallbackLanguage,
@@ -11,8 +12,9 @@ import {
 } from './locales/resources';
 
 /**
- * Creates an i18next instance whose language follows the browser preferences, falling back to English.
- * Resources are bundled, so the instance is ready synchronously.
+ * Creates an i18next instance whose language is the one chosen in this browser (user menu → Settings) or,
+ * by default, the browser preferences, falling back to English. Resources are bundled, so the instance is
+ * ready synchronously.
  */
 export function createI18n(): I18n {
   const instance = i18next.createInstance();
@@ -27,8 +29,13 @@ export function createI18n(): I18n {
       ns: namespaces,
       defaultNS: defaultNamespace,
       initAsync: false,
-      // The language is derived from the browser on every visit and never persisted.
-      detection: { order: ['navigator'], caches: [] },
+      // Only an explicit choice is stored (by changeLanguagePreference): with `caches: []` automatic
+      // detection never writes it, so without a choice the language keeps following the browser.
+      detection: {
+        order: ['localStorage', 'navigator'],
+        lookupLocalStorage: LANGUAGE_STORAGE_KEY,
+        caches: [],
+      },
       interpolation: { escapeValue: false },
     });
   return instance;

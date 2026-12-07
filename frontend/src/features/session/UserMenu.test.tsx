@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -12,11 +12,90 @@ import { UserMenu } from './UserMenu';
 
 const LOGOUT_URL = 'https://auth.example.com/logout?rd=https%3A%2F%2Fhome.example.com%2F';
 
-function renderMenu(user: Pick<Me, 'displayName' | 'admin' | 'accountUrl'> = alice) {
+type MenuUser = Pick<Me, 'displayName' | 'email' | 'admin' | 'accountUrl'>;
+
+function renderMenu(user: MenuUser = alice) {
   return renderWithProviders(<UserMenu user={user} />);
 }
 
+function trigger(): HTMLElement {
+  return screen.getByRole('button', { name: 'User menu' });
+}
+
+async function openMenu(user: MenuUser = alice) {
+  const result = renderMenu(user);
+  await result.user.click(trigger());
+  return { ...result, menu: screen.getByRole('menu') };
+}
+
 describe('UserMenu', () => {
+  it.each([
+    ['Alice', 'A'],
+    ['Ada Lovelace', 'AL'],
+  ])('shows the initials of %s on the avatar button', (displayName, initials) => {
+    renderMenu({ ...alice, displayName });
+
+    expect(trigger()).toHaveTextContent(initials);
+    expect(trigger()).toHaveAttribute('title', `Signed in as ${displayName}`);
+  });
+
+  it('shows a user icon when the name has no letters to show', () => {
+    renderMenu({ ...alice, displayName: '' });
+
+    expect(trigger()).toHaveTextContent('');
+    expect(trigger().querySelector('svg')).not.toBeNull();
+  });
+
+  it('replaces the old row of links with a closed menu', () => {
+    renderMenu({ ...alice, admin: true, accountUrl: 'https://auth.example.com/settings' });
+
+    expect(screen.queryByRole('navigation', { name: 'User menu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('shows who is signed in, Settings and Log out, without the links that do not apply', async () => {
+    const { menu } = await openMenu();
+
+    expect(menu).toHaveTextContent('Alice');
+    expect(menu).toHaveTextContent('alice@example.com');
+    expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'Administration' }),
+    ).not.toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: 'Account' })).not.toBeInTheDocument();
+  });
+
+  it('links administrators to the administration area', async () => {
+    const { menu } = await openMenu({ ...alice, admin: true });
+
+    expect(within(menu).getByRole('menuitem', { name: 'Administration' })).toHaveAttribute(
+      'href',
+      '/admin',
+    );
+  });
+
+  it('links to the identity provider account page when configured', async () => {
+    const { menu } = await openMenu({ ...alice, accountUrl: 'https://auth.example.com/settings' });
+
+    expect(within(menu).getByRole('menuitem', { name: 'Account' })).toHaveAttribute(
+      'href',
+      'https://auth.example.com/settings',
+    );
+  });
+
+  it.each(['{Enter}', '{ArrowDown}'])('opens with the keyboard (%s)', async (key) => {
+    const { user } = renderMenu();
+
+    trigger().focus();
+    await user.keyboard(key);
+
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+  });
+
   it('logs out with the CSRF token and goes to the redirect URL returned by the server', async () => {
     const assign = stubLocationAssign();
     setCsrfCookie('csrf-123');
@@ -27,17 +106,17 @@ describe('UserMenu', () => {
         return HttpResponse.json({ redirectUrl: LOGOUT_URL });
       }),
     );
-    const { user } = renderMenu();
+    const { user, menu } = await openMenu();
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Log out' }));
 
     await expect.poll(() => assign.mock.calls).toEqual([[LOGOUT_URL]]);
     expect(csrfHeader).toBe('csrf-123');
-    // The browser is leaving the app: the button stays in its pending state meanwhile.
-    expect(screen.getByRole('button', { name: 'Logging out…' })).toBeDisabled();
+    // The browser is leaving the app: the pending state stays meanwhile.
+    expect(screen.getByRole('status')).toHaveTextContent('Logging out…');
   });
 
-  it('disables logout while the request is in progress', async () => {
+  it('shows the progress, keeps the focus on the avatar and disables logout while logging out', async () => {
     stubLocationAssign();
     server.use(
       http.post('*/logout', async () => {
@@ -45,57 +124,67 @@ describe('UserMenu', () => {
         return HttpResponse.json({ redirectUrl: LOGOUT_URL });
       }),
     );
-    const { user } = renderMenu();
+    const { user, menu } = await openMenu();
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Log out' }));
 
-    expect(await screen.findByRole('button', { name: 'Logging out…' })).toBeDisabled();
+    expect(await screen.findByRole('status')).toHaveTextContent('Logging out…');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('alerts and stays on the page when logout fails', async () => {
     const assign = stubLocationAssign();
     server.use(http.post('*/logout', () => problem(500)));
-    const { user } = renderMenu();
+    const { user, menu } = await openMenu();
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Log out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'You could not be logged out. Please try again.',
     );
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(trigger());
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('shows who is signed in and hides the account and administration links when they do not apply', () => {
-    renderMenu();
+  it('opens the preferences dialog from Settings and gives the focus back to the avatar', async () => {
+    const { user, menu } = await openMenu();
 
-    expect(screen.getByRole('navigation', { name: 'User menu' })).toHaveTextContent(
-      'Signed in as Alice',
-    );
-    expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
-  });
+    await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
-  it('links to the identity provider account page when configured', () => {
-    renderMenu({ ...alice, accountUrl: 'https://auth.example.com/settings' });
+    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
 
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
-      'href',
-      'https://auth.example.com/settings',
-    );
-  });
-
-  it('links administrators to the administration area', () => {
-    renderMenu({ ...alice, admin: true });
-
-    expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute('href', '/admin');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
   });
 
   it('is translated to Spanish', async () => {
     await i18n.changeLanguage('es');
-    renderMenu({ ...alice, accountUrl: 'https://auth.example.com/settings' });
+    const { user } = renderMenu({
+      ...alice,
+      admin: true,
+      accountUrl: 'https://auth.example.com/settings',
+    });
 
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cuenta' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Menú de usuario' }));
+
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Configuración' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Administración' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Cuenta' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });
 });

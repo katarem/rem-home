@@ -18,10 +18,11 @@ public class DatabaseCleaner {
 
     public void clean() {
         // Deletes instead of truncate: "settings" references "images" and its singleton row must survive.
-        jdbcClient
-                .sql(
-                        "update settings set welcome_message = '', wallpaper_image_id = null, updated_at = now() where id = 1")
-                .update();
+        jdbcClient.sql("""
+                        update settings
+                        set welcome_message = '', wallpaper_image_id = null, favicon_image_id = null, updated_at = now()
+                        where id = 1
+                        """).update();
         jdbcClient.sql("delete from app_required_groups").update();
         jdbcClient.sql("delete from apps").update();
         jdbcClient.sql("delete from images").update();

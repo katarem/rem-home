@@ -46,4 +46,19 @@ class AdminSettingsController {
     void deleteWallpaper() {
         manageSettings.removeWallpaper();
     }
+
+    /**
+     * Sets the favicon shown in the browser tab (PNG, JPEG, GIF, WebP, SVG or ICO, at most 1 MB); the previous one is
+     * deleted.
+     */
+    @PutMapping(path = "/favicon", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    SettingsResponse uploadFavicon(@RequestPart("file") MultipartFile file) throws IOException {
+        return SettingsResponse.of(manageSettings.setFavicon(file.getBytes()));
+    }
+
+    @DeleteMapping("/favicon")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteFavicon() {
+        manageSettings.removeFavicon();
+    }
 }

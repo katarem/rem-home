@@ -9,6 +9,7 @@ import {
 import { apiClient, bodyOf, multipartFile } from '@/api/client';
 import { settingsResponseSchema } from '@/api/schemas';
 import { homeQueryKeys } from '@/features/home/homeQueryKeys';
+import { setDocumentFavicon } from '@/lib/documentFavicon';
 
 import { adminSettingsQueryKeys } from './adminSettingsQueryKeys';
 import type { Settings } from './settingsTypes';
@@ -67,5 +68,41 @@ export function useRemoveWallpaper(): UseMutationResult<void, Error, void> {
       bodyOf(await apiClient.DELETE('/api/admin/settings/wallpaper'));
     },
     onSuccess: invalidateSettings,
+  });
+}
+
+/**
+ * Replaces the favicon (the server answers 413/415 for big or non-image files) and shows it in the tab
+ * at once. The favicon is not part of the home response, so only the settings are refetched.
+ */
+export function useUploadFavicon(): UseMutationResult<Settings, Error, File> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) =>
+      settingsResponseSchema.parse(
+        bodyOf(
+          await apiClient.PUT('/api/admin/settings/favicon', {
+            body: { file },
+            bodySerializer: multipartFile,
+          }),
+        ),
+      ),
+    onSuccess: async (settings) => {
+      setDocumentFavicon(settings.faviconUrl);
+      await queryClient.invalidateQueries({ queryKey: adminSettingsQueryKeys.settings });
+    },
+  });
+}
+
+export function useRemoveFavicon(): UseMutationResult<void, Error, void> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      bodyOf(await apiClient.DELETE('/api/admin/settings/favicon'));
+    },
+    onSuccess: async () => {
+      setDocumentFavicon(null);
+      await queryClient.invalidateQueries({ queryKey: adminSettingsQueryKeys.settings });
+    },
   });
 }

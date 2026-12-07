@@ -70,5 +70,13 @@ export default defineConfig([
       globals: globals.node,
     },
   },
+  {
+    // Classic scripts that the browser runs as they are, before the bundle (see index.html).
+    files: ['public/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: globals.browser,
+    },
+  },
   prettier,
 ]);

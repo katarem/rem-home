@@ -11,4 +11,5 @@ record SpaResources(Resource indexHtml) {
 
     static final String STATIC_LOCATION = "classpath:/static/";
     static final String ASSETS_LOCATION = STATIC_LOCATION + "assets/";
+    static final String THEME_SCRIPT = "theme.js";
 }

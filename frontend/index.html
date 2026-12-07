@@ -4,8 +4,15 @@
     <meta charset="UTF-8" />
     <!-- The server replaces the placeholder with the servlet context path followed by "/". -->
     <base href="__REM_HOME_BASE_PATH__" />
+    <!--
+      Sets the light/dark class before the first paint. A classic blocking script (not a module, which is
+      deferred) from the same origin, so the CSP needs no inline script. "vite-ignore" keeps both URLs
+      relative to <base href> (Vite strips the attribute from the output).
+    -->
+    <script src="theme.js" vite-ignore></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="favicon" vite-ignore />
     <title>rem-home</title>
   </head>
   <body>

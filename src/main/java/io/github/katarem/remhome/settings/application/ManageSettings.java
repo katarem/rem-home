@@ -8,8 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Administration of the home settings: welcome message and wallpaper. Replaced wallpapers are deleted. Every change
- * locks the settings first, so concurrent changes never overwrite each other.
+ * Administration of the instance settings: welcome message, wallpaper and favicon. Replaced or removed wallpapers and
+ * favicons are deleted. Every change locks the settings first, so concurrent changes never overwrite each other.
  */
 @Service
 public class ManageSettings {
@@ -51,5 +51,26 @@ public class ManageSettings {
         var current = settings.getForUpdate();
         settings.save(current.withoutWallpaper());
         current.wallpaperId().ifPresent(images::delete);
+    }
+
+    /**
+     * @throws io.github.katarem.remhome.media.domain.ImageTooLargeException above {@link Image#MAX_ICON_BYTES}
+     * @throws io.github.katarem.remhome.media.domain.InvalidImageException when it is not a supported image
+     */
+    @Transactional
+    public Settings setFavicon(byte[] content) {
+        var favicon = Image.create(content, Image.MAX_ICON_BYTES);
+        var current = settings.getForUpdate();
+        var image = images.save(favicon);
+        var saved = settings.save(current.withFavicon(image.id()));
+        current.faviconId().ifPresent(images::delete);
+        return saved;
+    }
+
+    @Transactional
+    public void removeFavicon() {
+        var current = settings.getForUpdate();
+        settings.save(current.withoutFavicon());
+        current.faviconId().ifPresent(images::delete);
     }
 }

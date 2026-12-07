@@ -56,7 +56,9 @@ class AdminAuthorizationIT {
                 Arguments.of(HttpMethod.GET, "/api/admin/settings"),
                 Arguments.of(HttpMethod.PUT, "/api/admin/settings"),
                 Arguments.of(HttpMethod.PUT, "/api/admin/settings/wallpaper"),
-                Arguments.of(HttpMethod.DELETE, "/api/admin/settings/wallpaper"));
+                Arguments.of(HttpMethod.DELETE, "/api/admin/settings/wallpaper"),
+                Arguments.of(HttpMethod.PUT, "/api/admin/settings/favicon"),
+                Arguments.of(HttpMethod.DELETE, "/api/admin/settings/favicon"));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -135,6 +137,18 @@ class AdminAuthorizationIT {
                 .hasStatus(HttpStatus.OK);
         assertThat(mockMvc.delete()
                         .uri("/api/admin/settings/wallpaper")
+                        .with(admin)
+                        .with(csrf()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mockMvc.put()
+                        .uri("/api/admin/settings/favicon")
+                        .multipart()
+                        .file(TestImages.file("favicon.png", TestImages.PNG))
+                        .with(admin)
+                        .with(csrf()))
+                .hasStatus(HttpStatus.OK);
+        assertThat(mockMvc.delete()
+                        .uri("/api/admin/settings/favicon")
                         .with(admin)
                         .with(csrf()))
                 .hasStatus(HttpStatus.NO_CONTENT);

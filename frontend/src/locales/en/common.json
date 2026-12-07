@@ -24,6 +24,23 @@
     "loggingOut": "Logging out…",
     "logoutFailed": "You could not be logged out. Please try again."
   },
+  "preferences": {
+    "menuItem": "Settings",
+    "title": "Settings",
+    "description": "Saved in this browser.",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": {
+      "label": "Language",
+      "system": "System",
+      "en": "English",
+      "es": "Español"
+    }
+  },
   "upload": {
     "fileRequired": "Choose a file first.",
     "uploading": "Uploading…",
