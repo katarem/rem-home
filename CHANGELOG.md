@@ -3,6 +3,16 @@
 All notable changes to this project are documented in this file.
 It is generated automatically from the commit history by [git-cliff](https://git-cliff.org); do not edit it by hand.
 
+## [0.3.0](https://github.com/katarem/rem-home/releases/tag/v0.3.0) - 2026-12-07
+
+### Features
+
+- **identity:** Show the OIDC picture claim as the user avatar ([7ecc722](https://github.com/katarem/rem-home/commit/7ecc722d5ab7b83b88ccf2deebef1f1fb023fb63))
+
+### Bug Fixes
+
+- **identity:** Keep usernames out of avatar logs and clarify when the picture shows ([40b1afa](https://github.com/katarem/rem-home/commit/40b1afa18efafc4e733fb535ed52c70d4c05909b))
+
 ## [0.2.0](https://github.com/katarem/rem-home/releases/tag/v0.2.0) - 2026-12-07
 
 ### Features
