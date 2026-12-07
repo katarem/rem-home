@@ -66,6 +66,10 @@ rem-home:
     dashboard-icons-base-url: ${REM_HOME_ICONS_DASHBOARD_ICONS_BASE_URL:https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons}
     timeout: ${REM_HOME_ICONS_TIMEOUT:5s}
     max-bytes: 1MB
+  avatar:
+    allowed-hosts: ${REM_HOME_AVATAR_ALLOWED_HOSTS:}
+    timeout: 5s
+    max-age: 24h
 
 ---
 spring:

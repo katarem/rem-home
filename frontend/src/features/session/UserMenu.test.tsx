@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +12,7 @@ import { UserMenu } from './UserMenu';
 
 const LOGOUT_URL = 'https://auth.example.com/logout?rd=https%3A%2F%2Fhome.example.com%2F';
 
-type MenuUser = Pick<Me, 'displayName' | 'email' | 'admin' | 'accountUrl'>;
+type MenuUser = Pick<Me, 'displayName' | 'email' | 'admin' | 'accountUrl' | 'avatarUrl'>;
 
 function renderMenu(user: MenuUser = alice) {
   return renderWithProviders(<UserMenu user={user} />);
@@ -20,6 +20,19 @@ function renderMenu(user: MenuUser = alice) {
 
 function trigger(): HTMLElement {
   return screen.getByRole('button', { name: 'User menu' });
+}
+
+// The picture is decorative (`alt=""`), so it has no accessible role or name to query it by.
+function queryAvatarPicture(): HTMLImageElement | null {
+  return trigger().querySelector('img');
+}
+
+function getAvatarPicture(): HTMLImageElement {
+  const picture = queryAvatarPicture();
+  if (picture === null) {
+    throw new Error('The avatar button shows no picture');
+  }
+  return picture;
 }
 
 async function openMenu(user: MenuUser = alice) {
@@ -44,6 +57,36 @@ describe('UserMenu', () => {
 
     expect(trigger()).toHaveTextContent('');
     expect(trigger().querySelector('svg')).not.toBeNull();
+  });
+
+  it('shows the user picture instead of the initials when there is one', () => {
+    renderMenu({ ...alice, avatarUrl: 'api/images/abc' });
+
+    expect(getAvatarPicture()).toHaveAttribute('src', 'api/images/abc');
+    expect(getAvatarPicture()).toHaveAttribute('alt', '');
+    expect(trigger()).not.toHaveTextContent('A');
+    expect(trigger()).toHaveAccessibleName('User menu');
+    expect(trigger()).toHaveAttribute('title', 'Signed in as Alice');
+  });
+
+  it('falls back to the initials when the user picture cannot be loaded', () => {
+    renderMenu({ ...alice, avatarUrl: 'api/images/abc' });
+
+    fireEvent.error(getAvatarPicture());
+
+    expect(queryAvatarPicture()).toBeNull();
+    expect(trigger()).toHaveTextContent('A');
+    expect(trigger()).toHaveAccessibleName('User menu');
+    expect(trigger()).toHaveAttribute('title', 'Signed in as Alice');
+  });
+
+  it('shows the initials when the user has no picture', () => {
+    renderMenu({ ...alice, avatarUrl: null });
+
+    expect(queryAvatarPicture()).toBeNull();
+    expect(trigger()).toHaveTextContent('A');
+    expect(trigger()).toHaveAccessibleName('User menu');
+    expect(trigger()).toHaveAttribute('title', 'Signed in as Alice');
   });
 
   it('replaces the old row of links with a closed menu', () => {

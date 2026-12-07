@@ -19,7 +19,7 @@ import type { Me } from './sessionTypes';
 import { useLogout } from './useLogout';
 
 type UserMenuProps = {
-  user: Pick<Me, 'displayName' | 'email' | 'admin' | 'accountUrl'>;
+  user: Pick<Me, 'displayName' | 'email' | 'admin' | 'accountUrl' | 'avatarUrl'>;
 };
 
 // Translucent pill: readable both on the default background and on top of any wallpaper (the explicit
@@ -28,8 +28,10 @@ const PILL_CLASSES =
   'border bg-background/80 text-foreground shadow-sm backdrop-blur-sm dark:bg-background/70';
 
 /**
- * Top-right avatar with the user's initials. Its menu shows who is signed in and leads to the browser
- * preferences, the administration (admins only), the identity provider account page and logout.
+ * Top-right avatar with the user's picture, or their initials when there is no picture or it cannot be
+ * loaded (the picture is decorative: the button is named by its label and title). Its menu shows who is
+ * signed in and leads to the browser preferences, the administration (admins only), the identity
+ * provider account page and logout.
  */
 export function UserMenu({ user }: UserMenuProps) {
   const { t } = useTranslation();
@@ -37,7 +39,10 @@ export function UserMenu({ user }: UserMenuProps) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const isLoggingOut = logoutState.status === 'pending';
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const initials = initialsOf(user.displayName);
+  const avatarUrl = user.avatarUrl;
+  const showPicture = avatarUrl !== null && avatarUrl !== failedAvatarUrl;
 
   return (
     <div className="flex flex-col items-end gap-2">
@@ -50,10 +55,22 @@ export function UserMenu({ user }: UserMenuProps) {
             title={t('session.signedInAs', { name: user.displayName })}
             className={cn(
               PILL_CLASSES,
-              'inline-flex size-10 items-center justify-center rounded-full text-sm font-semibold transition-colors outline-none hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              'inline-flex size-10 items-center justify-center overflow-hidden rounded-full text-sm font-semibold transition-colors outline-none hover:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/50',
             )}
           >
-            {initials === '' ? (
+            {showPicture ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                width={40}
+                height={40}
+                decoding="async"
+                onError={() => {
+                  setFailedAvatarUrl(avatarUrl);
+                }}
+                className="size-full rounded-full object-cover"
+              />
+            ) : initials === '' ? (
               <UserRound aria-hidden="true" className="size-5" />
             ) : (
               <span aria-hidden="true">{initials}</span>

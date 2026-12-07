@@ -24,7 +24,8 @@ shows the icons of the apps **you** are allowed to use, based on your identity p
 - **Administration screen** for members of an admin group: manage apps (name, URL, description, groups, order, open in a
   new tab, icon), the welcome message (`{name}` is replaced with the user's name), the wallpaper and the favicon shown
   in the browser tab.
-- **User menu** under an avatar with the user's initials: *Settings* (theme and language), *Administration* (admins
+- **User menu** under an avatar with the user's picture from the identity provider (OIDC mode,
+  [see below](#user-picture-avatar)) or their initials: *Settings* (theme and language), *Administration* (admins
   only), *Account* (when `REM_HOME_ACCOUNT_URL` is set) and *Log out*, wired to your identity provider.
 - **Reverse proxy friendly**: works on a sub-path (`https://example.com/home/`), honours `X-Forwarded-*` only from
   trusted proxies.
@@ -188,6 +189,7 @@ variable when a required value is missing or invalid.
 | `REM_HOME_AUTH_OIDC_SCOPES` | `openid,profile,email,groups` | Comma-separated scopes requested at login. Must include `openid`. |
 | `REM_HOME_AUTH_OIDC_GROUPS_CLAIM` | `groups` | Claim (ID token or UserInfo) with the user's groups: a JSON array of strings or a comma-separated string. |
 | `REM_HOME_AUTH_OIDC_USERNAME_CLAIM` | `preferred_username` | Claim used as the username; falls back to `sub`. |
+| `REM_HOME_AVATAR_ALLOWED_HOSTS` | *(empty)* | OIDC mode: comma-separated extra host names or IP addresses (no scheme, port or wildcards; any port is allowed) rem-home may download user pictures from. The identity provider's own origin and hosts with only public addresses are always allowed; list internal hosts here. See [User picture (avatar)](#user-picture-avatar). |
 | `REM_HOME_AUTH_HEADER_USER` | `Remote-User` | Header with the username (`header` mode). Requests without it get `401`. |
 | `REM_HOME_AUTH_HEADER_GROUPS` | `Remote-Groups` | Header with the user's groups (`header` mode). |
 | `REM_HOME_AUTH_HEADER_NAME` | `Remote-Name` | Header with the display name (`header` mode). |
@@ -206,7 +208,7 @@ Other settings:
   `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75`. Override them if needed.
 - Any other Spring Boot property can be set with its environment variable form (for example
   `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG`).
-- Fixed limits: icons and favicon up to 1 MB, wallpaper up to 10 MB, welcome message up to 500 characters.
+- Fixed limits: icons, favicon and user pictures up to 1 MB, wallpaper up to 10 MB, welcome message up to 500 characters.
 
 ## OIDC mode with Authelia
 
@@ -294,6 +296,47 @@ identity_providers:
 Authelia 4.39 does not announce an `end_session_endpoint`, so set `REM_HOME_LOGOUT_URL` to Authelia's logout page,
 optionally with `?rd=` to come back to rem-home afterwards. If your provider supports RP-initiated logout, register
 `https://home.example.com/` as an allowed post-logout redirect URI.
+
+### User picture (avatar)
+
+In OIDC mode the avatar of the user menu shows the user's picture: the standard `picture` claim of the `profile`
+scope (requested by default), which Authelia returns from its UserInfo endpoint. The claim is a **URL**: after each
+login rem-home downloads the image in the background (the login never waits for it), stores it and serves it itself,
+so browsers never contact the picture host. The picture shows from the next page load after the download (right after
+the first login the initials may still show). Users without a picture, or whose picture cannot be downloaded, see
+their initials.
+
+Give each user a picture URL in Authelia:
+
+- **LDAP** (LLDAP, OpenLDAP, Active Directory…): name the directory attribute that holds the URL; it is empty by
+  default.
+
+  ```yaml
+  authentication_backend:
+    ldap:
+      attributes:
+        picture: 'labeledURI'  # any attribute holding an absolute https:// URL
+  ```
+
+  Binary photos such as `jpegPhoto` cannot be used: Authelia only sends a URL.
+- **File backend** (`users_database.yml`): add `picture` to the user.
+
+  ```yaml
+  users:
+    alice:
+      displayname: 'Alice'
+      picture: 'https://pictures.example.com/alice.png'
+      # password, email, groups…
+  ```
+
+rem-home downloads a picture only from the identity provider's own origin (the issuer), from hosts with only public
+addresses, or from the hosts listed in `REM_HOME_AVATAR_ALLOWED_HOSTS`; every redirect is checked the same way. This
+stops a user who can edit their own picture URL from making rem-home call other services of your network. If your
+pictures live on an internal host, list it, for example `REM_HOME_AVATAR_ALLOWED_HOSTS=pictures.lan,192.168.1.20`.
+
+The image (PNG, JPEG, GIF, WebP, SVG or ICO, up to 1 MB) is downloaded again at login when the URL changes or after
+24 hours; removing the claim removes the avatar. With `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG` the log says
+why a picture was not used. In forward-auth mode there is no avatar picture: proxies do not pass one.
 
 ## Forward-auth mode (Traefik, Nginx, Caddy)
 
@@ -547,6 +590,9 @@ Use it after installing or upgrading, or to validate a change. Prepare two Authe
 
 - [ ] The authorization request to Authelia contains `code_challenge_method=S256` and the `groups` scope.
 - [ ] `GET /api/me` as `alice` returns `"groups":["jellyfin_user"]` and `"admin":false`.
+- [ ] With a `picture` URL for `alice` in Authelia, `GET /api/me` returns an `avatarUrl` (`api/images/…`) a few
+      seconds after logging in, and her avatar shows the picture after a page reload; without it, the avatar shows her
+      initials.
 
 **Forward-auth mode**
 

@@ -171,6 +171,9 @@
           "admin": {
             "type": "boolean"
           },
+          "avatarUrl": {
+            "type": [ "string", "null" ]
+          },
           "displayName": {
             "type": "string"
           },
@@ -187,7 +190,7 @@
             "type": "string"
           }
         },
-        "required": [ "accountUrl", "admin", "displayName", "email", "groups", "username" ],
+        "required": [ "accountUrl", "admin", "avatarUrl", "displayName", "email", "groups", "username" ],
         "type": "object"
       },
       "ProblemDetail": {

@@ -1,6 +1,7 @@
 package io.github.katarem.remhome.identity.infrastructure.security;
 
 import io.github.katarem.remhome.identity.domain.CurrentUser;
+import io.github.katarem.remhome.identity.domain.UserAvatar;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -14,6 +15,7 @@ final class OidcIdentityMapper {
     private static final String SUBJECT_CLAIM = "sub";
     private static final String NAME_CLAIM = "name";
     private static final String EMAIL_CLAIM = "email";
+    private static final String PICTURE_CLAIM = "picture";
 
     private final String usernameClaim;
     private final String groupsClaim;
@@ -36,6 +38,14 @@ final class OidcIdentityMapper {
                 stringClaim(claims, NAME_CLAIM).orElse(""),
                 stringClaim(claims, EMAIL_CLAIM).orElse(""),
                 GroupNames.from(groupValues(claims.get(groupsClaim))));
+    }
+
+    /**
+     * The URL of the user's picture (standard {@code picture} claim of the {@code profile} scope); empty when it is
+     * missing or not a valid avatar source (see {@link UserAvatar#isValidSourceUrl}).
+     */
+    Optional<String> pictureUrl(Map<String, Object> claims) {
+        return stringClaim(claims, PICTURE_CLAIM).filter(UserAvatar::isValidSourceUrl);
     }
 
     /** Accepts a JSON array of strings or a single comma-separated string. */
