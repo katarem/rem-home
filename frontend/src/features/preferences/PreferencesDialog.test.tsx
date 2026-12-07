@@ -60,7 +60,9 @@ describe('PreferencesDialog', () => {
 
     await user.selectOptions(screen.getByLabelText('Language'), 'Español');
 
-    expect(await within(dialog).findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('heading', { name: 'Configuración' }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Tema')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'es');
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('es');

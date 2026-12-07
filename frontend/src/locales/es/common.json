@@ -25,8 +25,8 @@
     "logoutFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
   },
   "preferences": {
-    "menuItem": "Ajustes",
-    "title": "Ajustes",
+    "menuItem": "Configuración",
+    "title": "Configuración",
     "description": "Se guardan en este navegador.",
     "theme": {
       "label": "Tema",

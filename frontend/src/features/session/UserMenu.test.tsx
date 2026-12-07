@@ -173,7 +173,7 @@ describe('UserMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Menú de usuario' }));
 
     const menu = screen.getByRole('menu');
-    expect(within(menu).getByRole('menuitem', { name: 'Ajustes' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Configuración' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Administración' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Cuenta' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument();
