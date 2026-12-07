@@ -29,7 +29,6 @@ Ideas and votes are welcome as GitHub issues.
 
 | Priority | Feature | Notes |
 |----------|---------|-------|
-| P1 | Light/dark theme | Follow the system preference with a manual override. |
 | P2 | Themes and accent colour | Admin-selectable palettes; tile size and density. |
 | P2 | Wallpaper per group or per user | Fallback to the global wallpaper. |
 | P3 | Custom CSS | Admin-provided stylesheet, served with a strict CSP. |

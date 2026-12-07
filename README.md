@@ -22,11 +22,14 @@ shows the icons of the apps **you** are allowed to use, based on your identity p
   10 requests per page, and it only follows icon links to another host when that host has public addresses, so an
   app page cannot make rem-home call other services of your network.
 - **Administration screen** for members of an admin group: manage apps (name, URL, description, groups, order, open in a
-  new tab, icon), the welcome message (`{name}` is replaced with the user's name) and the wallpaper.
-- **Logout and account links** wired to your identity provider.
+  new tab, icon), the welcome message (`{name}` is replaced with the user's name), the wallpaper and the favicon shown
+  in the browser tab.
+- **User menu** under an avatar with the user's initials: *Settings* (theme and language), *Administration* (admins
+  only), *Account* (when `REM_HOME_ACCOUNT_URL` is set) and *Log out*, wired to your identity provider.
 - **Reverse proxy friendly**: works on a sub-path (`https://example.com/home/`), honours `X-Forwarded-*` only from
   trusted proxies.
-- **English and Spanish UI**, chosen from the browser language.
+- **English and Spanish UI**, from the browser language or chosen in the user menu (*Settings*).
+- **Light and dark theme** that follows the system, or forced to light or dark per browser in *Settings*.
 - No local accounts, no telemetry; one PostgreSQL database holds everything (including images).
 
 ## Contents
@@ -148,7 +151,7 @@ The health endpoint `/actuator/health` is public; everything else requires a sig
    With LDAP (LLDAP, OpenLDAP, Active Directory…) create a group with that name and add your user.
 2. **Sign in.** Open rem-home: you are sent to the identity provider (OIDC) or your proxy's login portal
    (forward-auth). After signing in you see the welcome message and an empty grid. Members of the admin group also
-   see the **Administration** entry in the user menu.
+   see the **Administration** entry in the user menu (click the avatar in the top-right corner).
 3. **Add apps** in *Administration → Applications*:
    - **Name** and **URL** (absolute `http`/`https` URL).
    - **Required groups**: leave empty to show the app to every signed-in user, or list groups (for example
@@ -159,7 +162,10 @@ The health endpoint `/actuator/health` is public; everything else requires a sig
      URL. After saving you can also upload a file (PNG, JPEG, GIF, WebP, SVG or ICO, up to 1 MB). Detection runs in
      the background after saving; use *Refresh icon* to try again.
 4. **Personalise** in *Administration → Settings*: welcome message (up to 500 characters, `{name}` is replaced with the user's
-   display name; empty means the default localised greeting) and wallpaper (up to 10 MB).
+   display name; empty means the default localised greeting), wallpaper (up to 10 MB) and favicon (up to 1 MB; PNG, SVG
+   or ICO recommended, square images work best). The favicon is served at `favicon` under the rem-home URL and shown in
+   the tab on every page; browsers cache favicons aggressively (Safari also ignores SVG ones), so a hard reload may be
+   needed on other devices.
 
 Admins see every app in the admin screen, but their own home page follows the same group rules as everyone else.
 
@@ -200,7 +206,7 @@ Other settings:
   `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75`. Override them if needed.
 - Any other Spring Boot property can be set with its environment variable form (for example
   `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG`).
-- Fixed limits: icons up to 1 MB, wallpaper up to 10 MB, welcome message up to 500 characters.
+- Fixed limits: icons and favicon up to 1 MB, wallpaper up to 10 MB, welcome message up to 500 characters.
 
 ## OIDC mode with Authelia
 
@@ -527,6 +533,12 @@ Use it after installing or upgrading, or to validate a change. Prepare two Authe
 - [ ] Creating an app with an automatic icon shows its icon within a few seconds (after a page refresh); uploading
       a `.txt` file as icon is rejected.
 - [ ] Changing the welcome message and the wallpaper is visible on the home page.
+- [ ] Uploading a favicon in *Administration → Settings* changes the tab icon at once, and it shows on the home page
+      and the admin pages after a reload; removing it brings back the browser's default icon.
+- [ ] The avatar menu shows *Settings* and *Log out* to everyone, *Administration* only to admins and *Account* only
+      when `REM_HOME_ACCOUNT_URL` is set.
+- [ ] In *Settings*, choosing *Dark* or *Light* changes the theme at once and survives a reload without a flash of
+      the other theme; *System* follows the operating system again. The chosen language also survives a reload.
 - [ ] *Account* opens `REM_HOME_ACCOUNT_URL`; *Log out* ends at Authelia's logout/login page, and opening rem-home
       again asks for a login.
 - [ ] With the browser language set to Spanish the UI is in Spanish (*Cerrar sesión*).
@@ -576,7 +588,7 @@ Useful tasks and commands:
 | `./gradlew spotlessApply` | Formats the Java and Gradle sources. |
 | `./gradlew test -PupdateOpenApi` | Regenerates `openapi/rem-home.json` from the running API (commit the result). |
 | `./gradlew bootJar -PskipFrontend` | Builds the jar reusing an existing `frontend/dist` (used by the Dockerfile). |
-| `pnpm --dir frontend dev` | Vite dev server with hot reload; proxies `/api`, `/logout`, `/oauth2` and `/login` to `localhost:8080`. |
+| `pnpm --dir frontend dev` | Vite dev server with hot reload; proxies `/api`, `/logout`, `/oauth2`, `/login` and `/favicon` to `localhost:8080`. |
 | `pnpm --dir frontend test` | Frontend tests (Vitest). |
 | `pnpm --dir frontend lint` / `typecheck` / `format` | ESLint, TypeScript and Prettier. |
 
