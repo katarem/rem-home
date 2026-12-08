@@ -9,6 +9,7 @@ import java.util.Hashtable;
 import javax.naming.Context;
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
+import javax.naming.PartialResultException;
 import javax.naming.SizeLimitExceededException;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
@@ -44,7 +45,16 @@ final class LdapDirectoryPhotoReader implements DirectoryPhotoReader {
         DirContext context = null;
         NamingEnumeration<SearchResult> results = null;
         try {
-            context = new InitialDirContext(environment());
+            try {
+                context = new InitialDirContext(environment());
+            } catch (NamingException failure) {
+                // Connection and bind errors only describe the server and the configured bind DN: worth showing.
+                log.warn(
+                        "LDAP photo lookup failed: cannot connect or bind: {}: {}",
+                        failure.getClass().getSimpleName(),
+                        failure.getExplanation());
+                return DirectoryPhoto.UNAVAILABLE;
+            }
             results = context.search(
                     properties.userBaseDn(), properties.userFilter(), new Object[] {username}, searchControls());
             return photoOfSingleEntry(results);
@@ -52,7 +62,10 @@ final class LdapDirectoryPhotoReader implements DirectoryPhotoReader {
             log.warn("LDAP photo lookup failed: the LDAP user filter matches more than one entry");
             return DirectoryPhoto.UNAVAILABLE;
         } catch (NamingException failure) {
-            log.warn("LDAP photo lookup failed: {}: {}", failure.getClass().getSimpleName(), failure.getExplanation());
+            // Search errors can echo the filter with the username or the user's DN: only the error type is logged.
+            log.warn(
+                    "LDAP photo lookup failed during the search: {}",
+                    failure.getClass().getSimpleName());
             return DirectoryPhoto.UNAVAILABLE;
         } catch (RuntimeException failure) {
             // The port never throws: an unexpected JNDI failure must not reach the sign-in listener.
@@ -71,7 +84,7 @@ final class LdapDirectoryPhotoReader implements DirectoryPhotoReader {
         }
         var entry = results.next();
         // With a count limit of 1, a second match is reported here as a SizeLimitExceededException.
-        if (results.hasMore()) {
+        if (hasMoreEntries(results)) {
             throw new SizeLimitExceededException("several entries match");
         }
         var attribute = entry.getAttributes().get(properties.photoAttribute());
@@ -88,6 +101,19 @@ final class LdapDirectoryPhotoReader implements DirectoryPhotoReader {
         } catch (ImageTooLargeException | InvalidImageException rejected) {
             log.debug("Directory photo of {} bytes rejected: {}", content.length, rejected.getMessage());
             return DirectoryPhoto.MISSING;
+        }
+    }
+
+    /**
+     * Active Directory answers a search from the domain root with referrals to other partitions; with referrals
+     * ignored, JNDI reports them as a {@link PartialResultException} after the real entries, which is not a second
+     * match.
+     */
+    private static boolean hasMoreEntries(NamingEnumeration<SearchResult> results) throws NamingException {
+        try {
+            return results.hasMore();
+        } catch (PartialResultException onlyReferralsLeft) {
+            return false;
         }
     }
 

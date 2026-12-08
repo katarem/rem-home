@@ -42,6 +42,17 @@ class LdapDirectoryPhotoReaderTest {
                 timeout);
     }
 
+    private static LdapProperties propertiesWithFilter(String url, String userFilter) {
+        return new LdapProperties(
+                url,
+                LdapServerMock.BIND_DN,
+                LdapServerMock.BIND_PASSWORD,
+                LdapServerMock.USERS_DN,
+                userFilter,
+                LdapProperties.DEFAULT_PHOTO_ATTRIBUTE,
+                TIMEOUT);
+    }
+
     private LdapDirectoryPhotoReader reader() {
         return new LdapDirectoryPhotoReader(properties(ldap.url(), LdapServerMock.USERS_DN, TIMEOUT));
     }
@@ -201,6 +212,25 @@ class LdapDirectoryPhotoReaderTest {
                 .contains("WARN")
                 .contains("LDAP photo lookup failed")
                 .doesNotContain(LdapServerMock.BIND_PASSWORD)
+                .doesNotContain(username);
+    }
+
+    @Test
+    void should_log_only_error_type_when_search_fails(CapturedOutput output) {
+        // given: a filter that passes the startup checks but is unbalanced; servers may echo a failing filter, with
+        // the username in it, in their diagnostic message, so no explanation of a search error reaches the log
+        var username = "user-to-keep-out-of-logs";
+        ldap.addUser(LdapServerMock.USERS_DN, username, TestImages.JPEG);
+        var reader = new LdapDirectoryPhotoReader(propertiesWithFilter(ldap.url(), "((uid={0})"));
+
+        // when
+        var photo = reader.read(username);
+
+        // then
+        assertThat(photo).isEqualTo(DirectoryPhoto.UNAVAILABLE);
+        assertThat(output.getAll())
+                .contains("LDAP photo lookup failed during the search: InvalidSearchFilterException")
+                .doesNotContain("Unbalanced parenthesis")
                 .doesNotContain(username);
     }
 }

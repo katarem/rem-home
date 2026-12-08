@@ -588,7 +588,7 @@ check uses `SERVER_SERVLET_CONTEXT_PATH` automatically.
 |---------|--------------|
 | Container exits at startup mentioning `rem-home.auth.mode` or another property | A required variable is missing or invalid; the message names it. |
 | OIDC mode does not start, log mentions the issuer | The container cannot reach `REM_HOME_AUTH_OIDC_ISSUER_URI` (DNS, TLS with a private CA, network) or the issuer does not match exactly. |
-| The LDAP avatar does not show | Look for the WARN about the LDAP photo lookup: wrong bind DN or password, wrong `REM_HOME_LDAP_USER_BASE_DN`, or the container cannot reach the directory. A filter that matches several entries is also refused. With `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG` the log shows when the photo is larger than 1 MB or not an image. The new photo appears after the next login and a page reload. |
+| The LDAP avatar does not show | Look for the `LDAP photo lookup failed` WARN: wrong bind DN or password, wrong `REM_HOME_LDAP_USER_BASE_DN`, or the container cannot reach the directory. A filter that matches several entries is also refused. With `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG` the log shows when the photo is larger than 1 MB or not an image. The new photo appears after the next login and a page reload. |
 | Provider says the `redirect_uri` is invalid | Set `REM_HOME_PUBLIC_URL`, or add the proxy to `REM_HOME_TRUSTED_PROXIES` so `X-Forwarded-Proto/Host` are applied; register exactly `<public URL>/login/oauth2/code/rem-home`. |
 | `header` mode always answers `401` | The proxy does not send `Remote-User`, or the proxy's address is not in `REM_HOME_TRUSTED_PROXIES` (with Docker it is rarely `127.0.0.1`). |
 | Signed in but no apps / not admin | Check `GET /api/me` in the browser: the `groups` there are what rem-home received. Fix the groups claim/scope (OIDC) or the groups header. |
@@ -635,12 +635,12 @@ Use it after installing or upgrading, or to validate a change. Prepare two Authe
 - [ ] With a `picture` URL for `alice` in Authelia, `GET /api/me` returns an `avatarUrl` (`api/images/…`) a few
       seconds after logging in, and her avatar shows the picture after a page reload; without it, the avatar shows her
       initials.
-
-**Forward-auth mode**
-
 - [ ] With the LDAP variables set and an avatar uploaded for `alice` in LLDAP, `GET /api/me` returns an `avatarUrl`
       a few seconds after logging in and the avatar shows her LLDAP photo after a page reload; changing the photo in
       LLDAP shows after the next login.
+
+**Forward-auth mode**
+
 - [ ] Forged headers through the proxy are ignored: signed in as `alice`,
       `curl -H 'Remote-Groups: rem_home_admin' -b '<alice session cookie>' https://home.example.com/api/me` still
       returns `"admin":false`.
