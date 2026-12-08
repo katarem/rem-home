@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -27,6 +29,9 @@ class RefreshUserAvatarTest {
             .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
     private static final byte[] GIF =
             Base64.getDecoder().decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+    /** The JPEG signature followed by a few bytes: enough for format detection. */
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F'};
+
     private static final String PICTURE_URL = "https://auth.example.com/avatars/alice.png";
     private static final String OTHER_PICTURE_URL = "https://auth.example.com/avatars/alice-2.png";
     private static final Duration MAX_AGE = Duration.ofHours(24);
@@ -36,9 +41,10 @@ class RefreshUserAvatarTest {
     private final InMemoryAvatars avatars = new InMemoryAvatars(operations);
     private final InMemoryImages images = new InMemoryImages(operations);
     private final StubPictureFetcher fetcher = new StubPictureFetcher();
+    private final StubDirectoryPhotoReader directory = new StubDirectoryPhotoReader();
     private final MutableClock clock = new MutableClock(NOW);
-    private final RefreshUserAvatar refreshUserAvatar =
-            new RefreshUserAvatar(avatars, images, fetcher, TransactionOperations.withoutTransaction(), clock, MAX_AGE);
+    private final RefreshUserAvatar refreshUserAvatar = new RefreshUserAvatar(
+            avatars, images, fetcher, directory, TransactionOperations.withoutTransaction(), clock, MAX_AGE);
 
     private static Image image(byte[] content) {
         return Image.create(content, Image.MAX_AVATAR_BYTES);
@@ -46,7 +52,14 @@ class RefreshUserAvatarTest {
 
     private UserAvatar existingAvatar(String sourceUrl, byte[] content, Instant fetchedAt) {
         var image = images.save(image(content));
-        var avatar = avatars.save(new UserAvatar("alice", image.id(), sourceUrl, fetchedAt));
+        var avatar = avatars.save(UserAvatar.fromPicture("alice", image.id(), sourceUrl, fetchedAt));
+        operations.clear();
+        return avatar;
+    }
+
+    private UserAvatar existingDirectoryAvatar(byte[] content, Instant fetchedAt) {
+        var image = images.save(image(content));
+        var avatar = avatars.save(UserAvatar.fromDirectory("alice", image.id(), fetchedAt));
         operations.clear();
         return avatar;
     }
@@ -61,7 +74,8 @@ class RefreshUserAvatarTest {
         refreshUserAvatar.refresh("alice", PICTURE_URL);
 
         // then
-        assertThat(avatars.findByUsername("alice")).contains(new UserAvatar("alice", picture.id(), PICTURE_URL, NOW));
+        assertThat(avatars.findByUsername("alice"))
+                .contains(UserAvatar.fromPicture("alice", picture.id(), PICTURE_URL, NOW));
         assertThat(images.stored.keySet()).containsExactly(picture.id());
         assertThat(fetcher.requests).containsExactly(PICTURE_URL);
     }
@@ -78,7 +92,7 @@ class RefreshUserAvatarTest {
 
         // then
         assertThat(avatars.findByUsername("alice"))
-                .contains(new UserAvatar("alice", picture.id(), OTHER_PICTURE_URL, NOW));
+                .contains(UserAvatar.fromPicture("alice", picture.id(), OTHER_PICTURE_URL, NOW));
         assertThat(images.stored.keySet()).containsExactly(picture.id());
         assertThat(operations)
                 .containsExactly(
@@ -111,7 +125,8 @@ class RefreshUserAvatarTest {
         refreshUserAvatar.refresh("alice", PICTURE_URL);
 
         // then
-        assertThat(avatars.findByUsername("alice")).contains(new UserAvatar("alice", picture.id(), PICTURE_URL, NOW));
+        assertThat(avatars.findByUsername("alice"))
+                .contains(UserAvatar.fromPicture("alice", picture.id(), PICTURE_URL, NOW));
         assertThat(images.stored).doesNotContainKey(current.imageId()).containsKey(picture.id());
     }
 
@@ -177,7 +192,7 @@ class RefreshUserAvatarTest {
         fetcher.duringFetch = () -> {
             clock.advance(Duration.ofSeconds(1));
             images.save(concurrentImage);
-            avatars.save(new UserAvatar("alice", concurrentImage.id(), PICTURE_URL, clock.instant()));
+            avatars.save(UserAvatar.fromPicture("alice", concurrentImage.id(), PICTURE_URL, clock.instant()));
         };
 
         // when
@@ -187,6 +202,215 @@ class RefreshUserAvatarTest {
         assertThat(avatars.findByUsername("alice"))
                 .hasValueSatisfying(avatar -> assertThat(avatar.imageId()).isEqualTo(concurrentImage.id()));
         assertThat(images.stored.keySet()).containsExactly(concurrentImage.id());
+    }
+
+    @Test
+    void should_read_directory_with_username_at_every_sign_in() {
+        // when
+        refreshUserAvatar.refresh("alice", null);
+
+        // then
+        assertThat(directory.requests).containsExactly("alice");
+    }
+
+    @Nested
+    class DirectoryPhotoFound {
+
+        @Test
+        void should_store_directory_photo_without_fetching_picture_when_user_has_no_avatar() {
+            // given
+            var photo = image(JPEG);
+            directory.result = DirectoryPhoto.found(photo);
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(UserAvatar.fromDirectory("alice", photo.id(), NOW));
+            assertThat(images.stored.keySet()).containsExactly(photo.id());
+            assertThat(fetcher.requests).isEmpty();
+        }
+
+        @Test
+        void should_replace_picture_avatar_and_delete_its_image_without_fetching_picture() {
+            // given
+            var previous = existingAvatar(PICTURE_URL, PNG, NOW);
+            var photo = image(JPEG);
+            directory.result = DirectoryPhoto.found(photo);
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(UserAvatar.fromDirectory("alice", photo.id(), NOW));
+            assertThat(operations)
+                    .containsExactly(
+                            "save image " + photo.id(), "save avatar alice", "delete image " + previous.imageId());
+            assertThat(fetcher.requests).isEmpty();
+        }
+
+        @Test
+        void should_keep_image_and_update_fetch_time_when_directory_photo_is_unchanged() {
+            // given
+            var current = existingDirectoryAvatar(JPEG, NOW.minusSeconds(3600));
+            directory.result = DirectoryPhoto.found(image(JPEG));
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(current.fetchedAgainAt(NOW));
+            assertThat(images.stored.keySet()).containsExactly(current.imageId());
+            assertThat(operations).containsExactly("save avatar alice");
+            assertThat(fetcher.requests).isEmpty();
+        }
+
+        @Test
+        void should_replace_image_and_delete_old_one_when_directory_photo_changed() {
+            // given
+            var current = existingDirectoryAvatar(JPEG, NOW.minusSeconds(3600));
+            var photo = image(PNG);
+            directory.result = DirectoryPhoto.found(photo);
+
+            // when
+            refreshUserAvatar.refresh("alice", null);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(UserAvatar.fromDirectory("alice", photo.id(), NOW));
+            assertThat(images.stored.keySet()).containsExactly(photo.id());
+            assertThat(operations)
+                    .containsExactly(
+                            "save image " + photo.id(), "save avatar alice", "delete image " + current.imageId());
+        }
+    }
+
+    @Nested
+    class DirectoryPhotoMissing {
+
+        @Test
+        void should_remove_directory_avatar_then_store_picture_when_picture_url_is_sent() {
+            // given
+            var current = existingDirectoryAvatar(JPEG, NOW.minusSeconds(60));
+            var picture = image(GIF);
+            fetcher.result = Optional.of(picture);
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice"))
+                    .contains(UserAvatar.fromPicture("alice", picture.id(), PICTURE_URL, NOW));
+            assertThat(images.stored.keySet()).containsExactly(picture.id());
+            assertThat(operations)
+                    .containsExactly(
+                            "delete avatar alice",
+                            "delete image " + current.imageId(),
+                            "save image " + picture.id(),
+                            "save avatar alice");
+            assertThat(fetcher.requests).containsExactly(PICTURE_URL);
+        }
+
+        @Test
+        void should_remove_directory_avatar_and_fetch_nothing_when_no_picture_url_is_sent() {
+            // given
+            var current = existingDirectoryAvatar(JPEG, NOW.minusSeconds(60));
+
+            // when
+            refreshUserAvatar.refresh("alice", null);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).isEmpty();
+            assertThat(images.stored).isEmpty();
+            assertThat(operations).containsExactly("delete avatar alice", "delete image " + current.imageId());
+            assertThat(fetcher.requests).isEmpty();
+        }
+
+        @Test
+        void should_keep_fresh_picture_avatar_without_fetching() {
+            // given
+            var current = existingAvatar(PICTURE_URL, PNG, NOW.minusSeconds(60));
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(current);
+            assertThat(operations).isEmpty();
+            assertThat(fetcher.requests).isEmpty();
+        }
+    }
+
+    @Nested
+    class DirectoryUnavailable {
+
+        @BeforeEach
+        void directoryIsUnavailable() {
+            directory.result = DirectoryPhoto.UNAVAILABLE;
+        }
+
+        @Test
+        void should_keep_directory_avatar_untouched_without_fetching_picture() {
+            // given
+            var current = existingDirectoryAvatar(JPEG, NOW.minusSeconds(60));
+            fetcher.result = Optional.of(image(GIF));
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice")).contains(current);
+            assertThat(images.stored.keySet()).containsExactly(current.imageId());
+            assertThat(operations).isEmpty();
+            assertThat(fetcher.requests).isEmpty();
+        }
+
+        @Test
+        void should_store_picture_when_user_has_no_avatar() {
+            // given
+            var picture = image(GIF);
+            fetcher.result = Optional.of(picture);
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice"))
+                    .contains(UserAvatar.fromPicture("alice", picture.id(), PICTURE_URL, NOW));
+            assertThat(fetcher.requests).containsExactly(PICTURE_URL);
+        }
+
+        @Test
+        void should_discard_fetched_picture_when_concurrent_sign_in_stored_directory_photo_first() {
+            // given
+            var concurrentPhoto = image(JPEG);
+            fetcher.result = Optional.of(image(GIF));
+            fetcher.duringFetch = () -> {
+                clock.advance(Duration.ofSeconds(1));
+                images.save(concurrentPhoto);
+                avatars.save(UserAvatar.fromDirectory("alice", concurrentPhoto.id(), clock.instant()));
+            };
+
+            // when
+            refreshUserAvatar.refresh("alice", PICTURE_URL);
+
+            // then
+            assertThat(avatars.findByUsername("alice"))
+                    .hasValueSatisfying(
+                            avatar -> assertThat(avatar.isFromDirectory()).isTrue());
+            assertThat(images.stored.keySet()).containsExactly(concurrentPhoto.id());
+        }
+    }
+
+    private static final class StubDirectoryPhotoReader implements DirectoryPhotoReader {
+
+        DirectoryPhoto result = DirectoryPhoto.MISSING;
+        final List<String> requests = new ArrayList<>();
+
+        @Override
+        public DirectoryPhoto read(String username) {
+            requests.add(username);
+            return result;
+        }
     }
 
     private static final class StubPictureFetcher implements PictureFetcher {

@@ -41,6 +41,8 @@ dependencies {
     testImplementation(libs.archunit)
     testImplementation(libs.wiremock.standalone)
     testImplementation(libs.awaitility)
+    // In-memory LDAP directory for the LDAP avatar tests; never on the runtime classpath (rem-home uses JNDI).
+    testImplementation(libs.unboundid.ldapsdk)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

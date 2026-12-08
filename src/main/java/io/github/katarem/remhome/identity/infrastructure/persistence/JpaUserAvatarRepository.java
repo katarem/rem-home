@@ -29,6 +29,7 @@ class JpaUserAvatarRepository implements UserAvatarRepository {
     public UserAvatar save(UserAvatar avatar) {
         var entity = avatars.findById(avatar.username()).orElseGet(() -> new UserAvatarEntity(avatar.username()));
         entity.imageId = avatar.imageId().value();
+        entity.source = avatar.source();
         entity.sourceUrl = avatar.sourceUrl();
         entity.fetchedAt = avatar.fetchedAt();
         return toDomain(avatars.saveAndFlush(entity));
@@ -40,6 +41,7 @@ class JpaUserAvatarRepository implements UserAvatarRepository {
     }
 
     private static UserAvatar toDomain(UserAvatarEntity entity) {
-        return new UserAvatar(entity.getId(), new ImageId(entity.imageId), entity.sourceUrl, entity.fetchedAt);
+        return new UserAvatar(
+                entity.getId(), new ImageId(entity.imageId), entity.source, entity.sourceUrl, entity.fetchedAt);
     }
 }

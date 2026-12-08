@@ -24,8 +24,8 @@ shows the icons of the apps **you** are allowed to use, based on your identity p
 - **Administration screen** for members of an admin group: manage apps (name, URL, description, groups, order, open in a
   new tab, icon), the welcome message (`{name}` is replaced with the user's name), the wallpaper and the favicon shown
   in the browser tab.
-- **User menu** under an avatar with the user's picture from the identity provider (OIDC mode,
-  [see below](#user-picture-avatar)) or their initials: *Settings* (theme and language), *Administration* (admins
+- **User menu** under an avatar with the user's photo from the LDAP directory (for example the LLDAP avatar) or
+  picture from the identity provider (OIDC mode, [see below](#user-picture-avatar)), else their initials: *Settings* (theme and language), *Administration* (admins
   only), *Account* (when `REM_HOME_ACCOUNT_URL` is set) and *Log out*, wired to your identity provider.
 - **Reverse proxy friendly**: works on a sub-path (`https://example.com/home/`), honours `X-Forwarded-*` only from
   trusted proxies.
@@ -190,6 +190,12 @@ variable when a required value is missing or invalid.
 | `REM_HOME_AUTH_OIDC_GROUPS_CLAIM` | `groups` | Claim (ID token or UserInfo) with the user's groups: a JSON array of strings or a comma-separated string. |
 | `REM_HOME_AUTH_OIDC_USERNAME_CLAIM` | `preferred_username` | Claim used as the username; falls back to `sub`. |
 | `REM_HOME_AVATAR_ALLOWED_HOSTS` | *(empty)* | OIDC mode: comma-separated extra host names or IP addresses (no scheme, port or wildcards; any port is allowed) rem-home may download user pictures from. The identity provider's own origin and hosts with only public addresses are always allowed; list internal hosts here. See [User picture (avatar)](#user-picture-avatar). |
+| `REM_HOME_LDAP_URL` | *(empty)* | OIDC mode: LDAP directory to read user photos from (`ldap://` or `ldaps://`, for example `ldap://lldap:3890`). Empty disables it. See [From the LDAP directory](#from-the-ldap-directory-lldap-avatars). |
+| `REM_HOME_LDAP_BIND_DN` | *(empty)* | DN of a read-only user to bind with, for example `uid=rem-home,ou=people,dc=example,dc=com`. Required when `REM_HOME_LDAP_URL` is set. |
+| `REM_HOME_LDAP_BIND_PASSWORD` | *(empty)* | Password of that user. Required when `REM_HOME_LDAP_URL` is set; pass it from a `.env` file or a secret. Never logged. |
+| `REM_HOME_LDAP_USER_BASE_DN` | *(empty)* | Where users are searched (subtree), for example `ou=people,dc=example,dc=com`. Required when `REM_HOME_LDAP_URL` is set. |
+| `REM_HOME_LDAP_USER_FILTER` | `(&(objectClass=person)(uid={0}))` | Search filter; `{0}` is replaced with the rem-home username (escaped), the value of `REM_HOME_AUTH_OIDC_USERNAME_CLAIM`. |
+| `REM_HOME_LDAP_PHOTO_ATTRIBUTE` | `jpegPhoto` | Attribute that holds the photo bytes (Active Directory: `thumbnailPhoto`). |
 | `REM_HOME_AUTH_HEADER_USER` | `Remote-User` | Header with the username (`header` mode). Requests without it get `401`. |
 | `REM_HOME_AUTH_HEADER_GROUPS` | `Remote-Groups` | Header with the user's groups (`header` mode). |
 | `REM_HOME_AUTH_HEADER_NAME` | `Remote-Name` | Header with the display name (`header` mode). |
@@ -299,8 +305,14 @@ optionally with `?rd=` to come back to rem-home afterwards. If your provider sup
 
 ### User picture (avatar)
 
-In OIDC mode the avatar of the user menu shows the user's picture: the standard `picture` claim of the `profile`
-scope (requested by default), which Authelia returns from its UserInfo endpoint. The claim is a **URL**: after each
+In OIDC mode the avatar of the user menu shows, in this order: the user's photo from the LDAP directory, if you
+configure it ([below](#from-the-ldap-directory-lldap-avatars)); otherwise the picture sent by the identity provider;
+otherwise the user's initials. In forward-auth mode there is no avatar picture.
+
+#### From the identity provider (`picture` claim)
+
+The provider can send the standard `picture` claim of the `profile` scope (requested by default), which Authelia
+returns from its UserInfo endpoint. The claim is a **URL**: after each
 login rem-home downloads the image in the background (the login never waits for it), stores it and serves it itself,
 so browsers never contact the picture host. The picture shows from the next page load after the download (right after
 the first login the initials may still show). Users without a picture, or whose picture cannot be downloaded, see
@@ -318,7 +330,8 @@ Give each user a picture URL in Authelia:
         picture: 'labeledURI'  # any attribute holding an absolute https:// URL
   ```
 
-  Binary photos such as `jpegPhoto` cannot be used: Authelia only sends a URL.
+  Authelia only sends a URL, so binary photos such as `jpegPhoto` (the avatars you upload in LLDAP) cannot go
+  through this claim: read them [from the LDAP directory](#from-the-ldap-directory-lldap-avatars) instead.
 - **File backend** (`users_database.yml`): add `picture` to the user.
 
   ```yaml
@@ -336,7 +349,35 @@ pictures live on an internal host, list it, for example `REM_HOME_AVATAR_ALLOWED
 
 The image (PNG, JPEG, GIF, WebP, SVG or ICO, up to 1 MB) is downloaded again at login when the URL changes or after
 24 hours; removing the claim removes the avatar. With `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG` the log says
-why a picture was not used. In forward-auth mode there is no avatar picture: proxies do not pass one.
+why a picture was not used.
+
+#### From the LDAP directory (LLDAP avatars)
+
+LLDAP stores the avatar you upload for a user as a binary JPEG in `jpegPhoto`. rem-home can read it directly from the
+directory after each OIDC login, in the background (the login never waits for LDAP and never fails because of it).
+
+1. In LLDAP, create a user for rem-home (for example `rem-home`) and add it to the `lldap_strict_readonly` group.
+2. Configure rem-home (the LLDAP container is reachable as `lldap` on the same Docker network):
+
+   ```yaml
+   environment:
+     REM_HOME_LDAP_URL: ldap://lldap:3890
+     REM_HOME_LDAP_BIND_DN: uid=rem-home,ou=people,dc=example,dc=com
+     REM_HOME_LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:?set LDAP_BIND_PASSWORD in .env}
+     REM_HOME_LDAP_USER_BASE_DN: ou=people,dc=example,dc=com
+   ```
+
+   Replace `dc=example,dc=com` with your LLDAP base DN. The default filter `(&(objectClass=person)(uid={0}))` and
+   attribute `jpegPhoto` fit LLDAP: `{0}` is the rem-home username (the `preferred_username` claim by default), which
+   with Authelia on LLDAP is the LLDAP `uid`. OpenLDAP works the same way; for Active Directory use
+   `(&(objectClass=user)(sAMAccountName={0}))` and `thumbnailPhoto`.
+
+The photo is read at every login: an unchanged photo keeps its stored image, a new one replaces it (it shows from the
+next page load), and a removed one falls back to the `picture` claim or the initials. When the directory cannot be
+reached or the lookup fails, the current avatar is kept and the reason is logged at WARN. Photos must be images of up
+to 1 MB. With `ldaps://` the server certificate is checked against the JVM trust store; for a private CA, mount a
+trust store and point `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStore=/path/to/truststore` at it. Clearing
+`REM_HOME_LDAP_URL` removes directory photos at each user's next login.
 
 ## Forward-auth mode (Traefik, Nginx, Caddy)
 
@@ -547,6 +588,7 @@ check uses `SERVER_SERVLET_CONTEXT_PATH` automatically.
 |---------|--------------|
 | Container exits at startup mentioning `rem-home.auth.mode` or another property | A required variable is missing or invalid; the message names it. |
 | OIDC mode does not start, log mentions the issuer | The container cannot reach `REM_HOME_AUTH_OIDC_ISSUER_URI` (DNS, TLS with a private CA, network) or the issuer does not match exactly. |
+| The LDAP avatar does not show | Look for the WARN about the LDAP photo lookup: wrong bind DN or password, wrong `REM_HOME_LDAP_USER_BASE_DN`, or the container cannot reach the directory. A filter that matches several entries is also refused. With `LOGGING_LEVEL_IO_GITHUB_KATAREM_REMHOME=DEBUG` the log shows when the photo is larger than 1 MB or not an image. The new photo appears after the next login and a page reload. |
 | Provider says the `redirect_uri` is invalid | Set `REM_HOME_PUBLIC_URL`, or add the proxy to `REM_HOME_TRUSTED_PROXIES` so `X-Forwarded-Proto/Host` are applied; register exactly `<public URL>/login/oauth2/code/rem-home`. |
 | `header` mode always answers `401` | The proxy does not send `Remote-User`, or the proxy's address is not in `REM_HOME_TRUSTED_PROXIES` (with Docker it is rarely `127.0.0.1`). |
 | Signed in but no apps / not admin | Check `GET /api/me` in the browser: the `groups` there are what rem-home received. Fix the groups claim/scope (OIDC) or the groups header. |
@@ -596,6 +638,9 @@ Use it after installing or upgrading, or to validate a change. Prepare two Authe
 
 **Forward-auth mode**
 
+- [ ] With the LDAP variables set and an avatar uploaded for `alice` in LLDAP, `GET /api/me` returns an `avatarUrl`
+      a few seconds after logging in and the avatar shows her LLDAP photo after a page reload; changing the photo in
+      LLDAP shows after the next login.
 - [ ] Forged headers through the proxy are ignored: signed in as `alice`,
       `curl -H 'Remote-Groups: rem_home_admin' -b '<alice session cookie>' https://home.example.com/api/me` still
       returns `"admin":false`.

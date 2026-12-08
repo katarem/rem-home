@@ -31,6 +31,7 @@ spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-te
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 awaitility = { module = "org.awaitility:awaitility" }
+unboundid-ldapsdk = { module = "com.unboundid:unboundid-ldapsdk" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 # Versions pinned here
