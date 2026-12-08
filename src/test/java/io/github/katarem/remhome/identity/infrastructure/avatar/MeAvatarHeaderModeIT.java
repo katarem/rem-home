@@ -51,8 +51,8 @@ class MeAvatarHeaderModeIT {
                 .update();
         jdbcClient
                 .sql("""
-                        insert into user_avatars (username, image_id, source_url, fetched_at)
-                        values (:username, :imageId, 'https://auth.example.com/avatars/alice.png', now())
+                        insert into user_avatars (username, image_id, source, source_url, fetched_at)
+                        values (:username, :imageId, 'PICTURE_URL', 'https://auth.example.com/avatars/alice.png', now())
                         """)
                 .param("username", username)
                 .param("imageId", imageId)

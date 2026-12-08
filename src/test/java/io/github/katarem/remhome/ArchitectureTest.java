@@ -73,4 +73,15 @@ class ArchitectureTest {
                 .resideInAPackage(BASE_PACKAGE + ".identity.infrastructure..")
                 .check(productionClasses);
     }
+
+    @Test
+    void should_access_ldap_directory_only_from_avatar_infrastructure() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage(BASE_PACKAGE + ".identity.infrastructure.avatar..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("javax.naming..")
+                .check(productionClasses);
+    }
 }

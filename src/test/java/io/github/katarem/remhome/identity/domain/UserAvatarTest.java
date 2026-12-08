@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import io.github.katarem.remhome.identity.domain.UserAvatar.Refresh;
+import io.github.katarem.remhome.identity.domain.UserAvatar.Source;
 import io.github.katarem.remhome.media.domain.ImageId;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,7 +21,65 @@ class UserAvatarTest {
     private static final Duration MAX_AGE = Duration.ofHours(24);
 
     private static UserAvatar avatarFrom(String sourceUrl) {
-        return new UserAvatar("alice", ImageId.generate(), sourceUrl, FETCHED_AT);
+        return UserAvatar.fromPicture("alice", ImageId.generate(), sourceUrl, FETCHED_AT);
+    }
+
+    private static UserAvatar directoryAvatar() {
+        return UserAvatar.fromDirectory("alice", ImageId.generate(), FETCHED_AT);
+    }
+
+    @Nested
+    class DirectorySource {
+
+        @Test
+        void should_create_directory_avatar_without_source_url() {
+            var avatar = directoryAvatar();
+
+            assertThat(avatar.source()).isEqualTo(Source.DIRECTORY);
+            assertThat(avatar.sourceUrl()).isNull();
+            assertThat(avatar.isFromDirectory()).isTrue();
+        }
+
+        @Test
+        void should_reject_directory_avatar_with_source_url() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() ->
+                            new UserAvatar("alice", ImageId.generate(), Source.DIRECTORY, PICTURE_URL, FETCHED_AT));
+        }
+
+        @Test
+        void should_reject_picture_avatar_without_source_url() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(
+                            () -> new UserAvatar("alice", ImageId.generate(), Source.PICTURE_URL, null, FETCHED_AT));
+        }
+
+        @Test
+        void should_not_be_from_any_picture_url() {
+            assertThat(directoryAvatar().isFrom(PICTURE_URL)).isFalse();
+            assertThat(avatarFrom(PICTURE_URL).isFromDirectory()).isFalse();
+        }
+
+        @Test
+        void should_keep_source_when_fetched_again() {
+            var later = FETCHED_AT.plusSeconds(60);
+
+            assertThat(directoryAvatar().fetchedAgainAt(later))
+                    .satisfies(avatar -> assertThat(avatar.source()).isEqualTo(Source.DIRECTORY))
+                    .satisfies(avatar -> assertThat(avatar.fetchedAt()).isEqualTo(later));
+        }
+
+        @Test
+        void should_fetch_picture_when_avatar_is_from_directory() {
+            assertThat(UserAvatar.refreshFor(directoryAvatar(), PICTURE_URL, FETCHED_AT, MAX_AGE))
+                    .isEqualTo(Refresh.FETCH);
+        }
+
+        @Test
+        void should_remove_directory_avatar_when_picture_claim_is_absent() {
+            assertThat(UserAvatar.refreshFor(directoryAvatar(), null, FETCHED_AT, MAX_AGE))
+                    .isEqualTo(Refresh.REMOVE);
+        }
     }
 
     @Nested

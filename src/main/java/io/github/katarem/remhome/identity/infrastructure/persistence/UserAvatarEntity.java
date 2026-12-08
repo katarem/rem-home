@@ -1,7 +1,10 @@
 package io.github.katarem.remhome.identity.infrastructure.persistence;
 
+import io.github.katarem.remhome.identity.domain.UserAvatar;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
@@ -9,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 @Entity
@@ -21,8 +25,12 @@ class UserAvatarEntity implements Persistable<String> {
     @Column(name = "image_id", nullable = false)
     UUID imageId;
 
-    @Column(name = "source_url", nullable = false)
-    String sourceUrl;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false)
+    UserAvatar.Source source;
+
+    @Column(name = "source_url")
+    @Nullable String sourceUrl;
 
     @Column(name = "fetched_at", nullable = false)
     Instant fetchedAt;

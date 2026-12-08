@@ -70,6 +70,16 @@ rem-home:
     allowed-hosts: ${REM_HOME_AVATAR_ALLOWED_HOSTS:}
     timeout: 5s
     max-age: 24h
+  # Avatars read from the LDAP directory (OIDC mode only); disabled while the URL is empty. An empty user filter
+  # means (&(objectClass=person)(uid={0})), set in LdapProperties: "{0}" does not fit in a placeholder default.
+  ldap:
+    url: ${REM_HOME_LDAP_URL:}
+    bind-dn: ${REM_HOME_LDAP_BIND_DN:}
+    bind-password: ${REM_HOME_LDAP_BIND_PASSWORD:}
+    user-base-dn: ${REM_HOME_LDAP_USER_BASE_DN:}
+    user-filter: ${REM_HOME_LDAP_USER_FILTER:}
+    photo-attribute: ${REM_HOME_LDAP_PHOTO_ATTRIBUTE:jpegPhoto}
+    timeout: 5s
 
 ---
 spring:
