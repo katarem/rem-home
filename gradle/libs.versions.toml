@@ -2,7 +2,7 @@
 java = "25"
 spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
-spotless = "8.9.0"
+spotless = "8.12.0"
 palantir-java-format = "2.103.0"
 springdoc = "3.2.1"
 jsoup = "1.24.1"
