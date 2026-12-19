@@ -5,7 +5,7 @@
 # build only repeats the small runtime stage per target architecture.
 
 # --- Stage 1: build the SPA -------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:26.14.0-bookworm-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:26.15.0-bookworm-slim AS frontend
 # Node 26 no longer ships Corepack: install the pnpm version pinned in frontend/package.json.
 RUN npm install --global pnpm@12.26.0
 WORKDIR /workspace/frontend
@@ -16,7 +16,7 @@ COPY frontend/ ./
 RUN pnpm build
 
 # --- Stage 2: build the executable jar and extract its layers ---------------------------------
-FROM --platform=$BUILDPLATFORM eclipse-temurin:25.0.5.1_2-jdk-noble AS backend
+FROM --platform=$BUILDPLATFORM eclipse-temurin:26.0.2.1_1-jdk-noble AS backend
 WORKDIR /workspace
 # Gradle wrapper and build scripts first: dependencies are cached until they change.
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
@@ -31,7 +31,7 @@ RUN ./gradlew --no-daemon bootJar -PskipFrontend -Pversion="${VERSION}" \
         extract --layers --launcher --destination /extracted
 
 # --- Stage 3: runtime -------------------------------------------------------------------------
-FROM eclipse-temurin:25.0.5.1_2-jre-noble
+FROM eclipse-temurin:26.0.2.1_1-jre-noble
 LABEL org.opencontainers.image.title="rem-home" \
       org.opencontainers.image.description="Self-hosted homelab launcher that shows each user only the apps of their groups" \
       org.opencontainers.image.source="https://github.com/katarem/rem-home" \
